@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 320" preserveAspectRatio="none" fill="none">
+ <defs>
+  <linearGradient id="a" x1="0.12" y1="0.7" x2="0.92" y2="0.24">
+    <stop stop-color="#a6e5ff" stop-opacity="0"/><stop offset=".36" stop-color="#50bdff" stop-opacity=".66"/><stop offset=".64" stop-color="#4284fa"/><stop offset=".78" stop-color="#8794ff"/><stop offset="1" stop-color="#e1c8ff"/>
+  </linearGradient>
+  <linearGradient id="b" x1=".53" y1="0" x2=".64" y2=".94">
+    <stop stop-color="#fff"/><stop offset=".04" stop-color="#c3f8ff"/><stop offset=".2" stop-color="#7ff1ff"/><stop offset=".48" stop-color="#48afff" stop-opacity=".68"/><stop offset=".84" stop-color="#5e6cea" stop-opacity=".35"/><stop offset="1" stop-color="#b3a8ff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="c" x1=".3" y1="0" x2=".48" y2=".95">
+    <stop stop-color="#e6c6ff"/><stop offset=".3" stop-color="#c4baff"/><stop offset=".72" stop-color="#796beb" stop-opacity=".7"/><stop offset=".99" stop-color="#7851ec" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="d" x1=".07" y1=".48" x2="1" y2=".46">
+    <stop stop-color="#fff" stop-opacity="0"/><stop offset=".34" stop-color="#fff" stop-opacity=".38"/><stop offset=".53" stop-color="#fff" stop-opacity=".92"/><stop offset=".74" stop-color="#fff" stop-opacity=".18"/><stop offset=".92" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/>
+  </linearGradient>
+  <linearGradient id="e" x1=".51" y1=".48" x2=".62" y2="1">
+    <stop stop-color="#a2eaff" stop-opacity="0"/><stop offset=".62" stop-color="#bde5ff" stop-opacity=".78"/><stop offset="1" stop-color="#f7feff" stop-opacity=".12"/>
+  </linearGradient>
+  <radialGradient id="pearl" cx=".3" cy=".19" r=".85">
+    <stop stop-color="white" stop-opacity=".95"/><stop offset=".18" stop-color="white" stop-opacity=".25"/><stop offset=".55" stop-color="#bedfff" stop-opacity=".02"/><stop offset=".83" stop-color="#76a6ff" stop-opacity=".34"/><stop offset=".97" stop-color="#ebffff" stop-opacity=".85"/><stop offset="1" stop-color="white"/>
+  </radialGradient>
+ </defs>
+ <path d="M300 311C530 378 687 41 852 97S1080 209 1178 11V342H300Z" fill="url(#c)" opacity=".74"/>
+ <path d="M190 305C528 463 668 6 863 88S1076 152 1150 30V336H190Z" fill="url(#a)" stroke="url(#d)"/>
+ <path d="M210 340C554 398 643 29 864 93S1114 168 1160 6" stroke="url(#d)" stroke-width="2"/>
+ <path d="M103 320C398 363 437 103 668 165S977 420 1160 56V350H80Z" fill="url(#b)" stroke="url(#d)" stroke-width="2"/>
+ <path d="M165 344C396 374 462 111 677 170S1024 417 1140 110" stroke="url(#d)" stroke-width="1.5"/>
+ <path d="M112 353C439 316 430 166 652 200S996 390 1170 86V362H112Z" fill="url(#e)" stroke="url(#d)" stroke-width="1.5"/>
+ <path d="M230 344C589 346 556 210 762 228S1010 207 1130 68V360H220Z" fill="url(#a)" opacity=".72" stroke="url(#d)"/>
+ <path d="M250 332C554 340 596 190 804 214S1008 168 1130 68" stroke="url(#d)" stroke-width="1.5"/>
+ <path d="M448 345C656 312 705 229 866 271S1074 286 1162 200V355H440Z" fill="url(#b)" opacity=".8" stroke="url(#d)"/>
+ <circle cx="678" cy="80" r="18" fill="url(#pearl)"/>
+ <circle cx="1050" cy="212" r="10" fill="url(#pearl)"/>
+ <circle cx="573" cy="265" r="8" fill="url(#pearl)"/>
+</svg>
