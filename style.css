@@ -305,3 +305,8 @@ dialog .stack label{margin:5px 0 0}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .glass,.tabs{background-color:var(--paper)}
 }
+.formula-link{width:100%;margin-bottom:16px;min-height:58px;color:var(--blue)}
+.equations{margin-top:14px;background:var(--field);border-radius:18px;padding:14px;color:var(--blue);font-size:20px}
+.equations>div,.lesson p:has(math){overflow-x:auto;padding:6px 0}
+math{font-family:"STIX Two Math","Cambria Math",serif}
+.panel+.stack{margin-top:16px}

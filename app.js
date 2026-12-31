@@ -57,16 +57,37 @@ function icon(name){
  return svg;
 }
 const view=$('#view');
+const motion=window.StudyMotion;
+if(motion){
+ const quiet=$('#motion-toggle');
+ quiet.hidden=false;quiet.onclick=motion.toggleQuiet;motion.setQuiet();
+}
+function animateIn(node,frames,duration=300){
+ if(!node?.animate||!motion||motion.still())return;
+ node.animate(frames,{duration,easing:'cubic-bezier(.2,.7,.25,1)'});
+}
+function enterPage(){
+ animateIn(view,[{opacity:.45,transform:'translateY(8px)'},{opacity:1,transform:'none'}],270);
+}
+function demoLink(parent,id){
+ if(!motion||id===undefined)return;
+ const b=btn('看动态演示',()=>motion.open(id,openModal),'demo-link');
+ b.setAttribute('aria-haspopup','dialog');
+ b.prepend(icon('target'));
+ add(parent,b);
+}
+
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const dateLabel=()=>new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
 let page='首页',query='',opened=new Set(),previewUrl=null,selection=null,filter='全部';
 function go(p){
  if(!nav.some(x=>x[0]===p))return;
- page=p;query='';selection=null;opened.clear();render();
+ page=p;query='';selection=null;opened.clear();render();enterPage();
  window.scrollTo(0,0);
  $('#heading').focus({preventScroll:true});
 }
 function openModal(body){
+ if(!body.classList.contains('lab-popup'))motion?.pause();
  $('#modalBody').replaceChildren(body);
  const m=$('#modal');
  m.setAttribute('aria-label',body.querySelector('h2')?.textContent||'学习工具');
@@ -90,12 +111,18 @@ function more(){
 }
 function navigation(){
  const r=$('#railNav'),t=$('#tabs');
+ const previous=t.querySelector('[aria-current=page]')?.getBoundingClientRect();
  const rail=nav.map(n=>navButton(n));
  r.replaceChildren(...rail.slice(0,4),E('small','group','学习工具'),...rail.slice(4,8),E('small','group','个人资料'),...rail.slice(8));
  const extra=add(btn('',more,'navbtn'),icon('more'),E('span','','更多'));
  extra.setAttribute('aria-haspopup','dialog');
  if(nav.slice(4).some(n=>n[0]===page))extra.setAttribute('aria-current','page');
  t.replaceChildren(...nav.slice(0,4).map(n=>navButton(n,true)),extra);
+ const target=t.querySelector('[aria-current=page]');
+ if(previous?.width&&target){
+  const dx=previous.left-target.getBoundingClientRect().left;
+  if(dx)animateIn(target,[{transform:'translateX('+dx+'px)',opacity:.4},{transform:'translateX(0)',opacity:1}],240);
+ }
 }
 function matches(n,q){return fields.some(k=>n[k].toLowerCase().includes(q))}
 function openSearch(){
@@ -200,13 +227,23 @@ function home(){
  const number=add(E('div','number'),E('b','',String(count)),E('span','','/ '+tasks.length));
  add(ring,add(E('div','lens'),number,E('small','','今日完成')));
  const stats=add(E('div','stats'),stat('数学','高等数学'),stat('英语','专升本英语'),stat('错题','错题本'));
- add(view,add(hero,copy,ring),stats,spotlight());
+ const program=motion?motion.home(()=>go('公式')):add(btn('',()=>go('公式'),'formula-link glass'),icon('formula'),'高数公式手册 · 16 组公式与例题',icon('right'));
+ const light=E('i','hero-light');light.setAttribute('aria-hidden','true');
+ add(view,add(hero,light,copy,ring),stats,program,spotlight());
+ if(motion){
+  hero.onpointermove=e=>{
+   if(motion.still()||e.pointerType==='touch')return;
+   const bounds=hero.getBoundingClientRect();
+   light.style.transform='translate('+ (e.clientX-bounds.left) +'px,'+(e.clientY-bounds.top)+'px)';
+  };
+ }
+
 }
 function openLesson(n,taskId=null){
  const origin=selection?.origin||{page,query,scroll:window.scrollY,expanded:new Set(opened)};
  selection={id:n.id,origin,taskId};
  page=n.subject;query='';opened.clear();opened.add(n.id);
- render();window.scrollTo(0,0);$('#heading').focus({preventScroll:true});
+ render();enterPage();window.scrollTo(0,0);$('#heading').focus({preventScroll:true});
 }
 function detail(){
  const {id,origin,taskId}=selection;
@@ -253,7 +290,7 @@ function lesson(n,formulaOnly=false){
    while(answer.childElementCount<k){
     const row=E('p','copy',lines[answer.childElementCount]);
     add(answer,row);
-    if(sol.open&&k<lines.length&&row.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if(sol.open&&k<lines.length&&row.animate&&motion&&!motion.still())
      row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200});
    }
    status.textContent='已展开 '+k+' / '+lines.length+' 段';
@@ -263,22 +300,31 @@ function lesson(n,formulaOnly=false){
   show(count);
  }
  add(d,E('summary','','知识讲解与适用条件'),E('p','copy',n.note),E('div','question',n.q),sol);
+ const visual={s0:1,s1:3,s6:3,s8:2,s15:3,s17:2,v4derivativeShift:2};
+ if(Object.hasOwn(visual,n.id))demoLink(d,visual[n.id]);
  const actions=E('div','actions');add(actions,btn(data.done.includes(n.id)?'取消掌握':'标为已掌握',()=>toggle(n,'done'),data.done.includes(n.id)?'':'primary'),btn(data.wrong.includes(n.id)?'移出错题':'加入错题',()=>toggle(n,'wrong')),btn('编辑本地笔记',()=>edit(n)));
  add(box,d,actions);return box;
 }
 function list(ns,formula=false){const input=E('input');input.type='search';input.placeholder='搜索标题、公式、单词…';input.setAttribute('aria-label','搜索学习内容');input.value=query;const bar=add(E('div','search'),input);const list=E('div','stack');function fill(){list.replaceChildren();const q=query.trim().toLowerCase(),matches=ns.filter(n=>fields.some(k=>n[k].toLowerCase().includes(q)));if(!matches.length)add(list,E('div','empty glass',page==='错题'&&!q?'还没有收藏的错题。在数学或英语专题里点“加入错题”，就能在这里复习。':'没有匹配的资料。'));else add(list,...matches.map(n=>lesson(n,formula)));}
  input.oninput=()=>{query=input.value;fill()};add(view,bar,list);fill();}
 function words(){const entries=[['work','工作（通常不可数）；作品（可数）','I have much work to do.'],['loan','贷款；借出','She took out a loan.'],['borrow','借入','I borrowed a book from her.'],['lend','借出','He lent a pen to me.'],['journal','期刊；日记','She keeps a journal.'],['study','学习；研究','He studies English every day.'],['timely','及时的（形容词）','Thank you for your timely help.'],['in time','及时，来得及','We arrived in time to catch the train.'],['on time','准时','The train left on time.'],['whether','是否','I wonder whether she will come.']];
- const grid=E('div','grid');for(const [w,m,ex] of entries){const c=E('div','word glass'),hidden=E('div');hidden.hidden=true;add(hidden,E('div','meaning',m),E('p','copy',ex));const reveal=btn('翻开释义',()=>{hidden.hidden=!hidden.hidden;reveal.textContent=hidden.hidden?'翻开释义':'隐藏释义'});const learned=btn(data.words[w]?'取消已记':'已记住',()=>{data.words={...data.words,[w]:!data.words[w]};save();learned.textContent=data.words[w]?'取消已记':'已记住'});add(c,E('h3','',w),hidden,add(E('div','actions'),reveal,learned));add(grid,c)}add(view,grid)}
+ const grid=E('div','grid');for(const [w,m,ex] of entries){const c=E('div','word glass'),hidden=E('div');hidden.hidden=true;add(hidden,E('div','meaning',m),E('p','copy',ex));const reveal=btn('翻开释义',()=>{hidden.hidden=!hidden.hidden;reveal.textContent=hidden.hidden?'翻开释义':'隐藏释义';if(!hidden.hidden)animateIn(hidden,[{transform:'perspective(360px) rotateX(-32deg)',opacity:.15},{transform:'perspective(360px) rotateX(0deg)',opacity:1}])});const learned=btn(data.words[w]?'取消已记':'已记住',()=>{data.words={...data.words,[w]:!data.words[w]};save();learned.textContent=data.words[w]?'取消已记':'已记住'});add(c,E('h3','',w),hidden,add(E('div','actions'),reveal,learned));add(grid,c)}add(view,grid)}
 function plan(){
  const p=E('div','panel glass'),totals=E('h2');
- const update=()=>{totals.textContent='今日已完成 '+tasks.filter(t=>taskDone(t[0])).length+' / '+tasks.length};
- update();add(p,E('small','',dateLabel()),totals);
+ const meter=E('div','plan-progress'),fill=E('i');
+ add(meter,fill);meter.setAttribute('aria-hidden','true');
+ totals.setAttribute('role','status');
+ const update=()=>{
+  const completed=tasks.filter(t=>taskDone(t[0])).length;
+  totals.textContent='今日已完成 '+completed+' / '+tasks.length;
+  fill.style.transform='scaleX('+completed/tasks.length+')';
+ };
+ update();add(p,E('small','',dateLabel()),totals,meter);
  for(const task of tasks){
   const [id,title]=task,row=E('div','checkrow'),c=E('input');
   c.type='checkbox';c.id='plan-'+id;c.checked=taskDone(id);
   const label=E('label','',title);label.htmlFor=c.id;
-  c.onchange=()=>{setTask(id,c.checked);update()};
+  c.onchange=()=>{setTask(id,c.checked);update();if(c.checked)animateIn(c,[{transform:'scale(.8)'},{transform:'scale(1.22)'},{transform:'scale(1)'}])};
   add(p,add(row,c,label,btn('打开',()=>launchTask(task))));
  }
  add(view,p);
@@ -297,7 +343,132 @@ function manage(){const p=E('div','panel glass');add(p,E('h2','','导入与备�
  const restore=E('input','file');restore.type='file';restore.accept='.json,application/json';restore.setAttribute('aria-label','恢复完整备份');restore.onchange=async()=>{try{if(blocked)throw Error('先备份异常旧数据');const d=normalize(await readFile(restore));if(confirm('恢复会替换当前个人进度和本地笔记。确认已导出当前备份？')){data=d;progress.clear();save();say('备份已恢复，缺失的内置专题已补回。');render()}}catch(e){say('恢复失败：'+e.message)}finally{restore.value=''}};
  add(p,E('label','','增量导入（不覆盖旧资料）'),merge,E('label','','恢复完整备份（确认后替换）'),restore);
  const info=E('div','panel glass');add(info,E('h2','','应用安装'),E('p','copy','正式 HTTPS 部署后，在 iPhone / iPad Safari 中点击分享 → 添加到主屏幕。首次成功缓存后可尝试离线学习。当前为本地数据模式，不提供云端账号或自动识题。'),E('p','muted','内置 '+seed.length+' 个专题，新增专题可在首页查看。'),E('p','muted','历史待补录题：'+data.pending.length+' 条（仅显示导入到本设备的记录）。'));add(view,p,info)}
-function render(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')list(data.notes.filter(n=>n.subject==='数学'),true);else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+function handbook(){
+ const groups=[
+ ['基础','平方差与有理化','(a+b)(a−b)=a²−b²|√{x}−√{y}=[x−y;√{x}+√{y}]','x、y 非负且不同时为零时才能用第二式。','化简 [√{1+x}−1;x]，x>0。','上下同乘 √{1+x}+1。|分子变为 1+x−1=x。|约掉 x，得到 [1;√{1+x}+1]。','约分后仍保留原定义域。'],
+ ['基础','指数与对数','a^{m+n}=aᵐ·aⁿ|ln(xy)=ln x+ln y|ln(xʳ)=r ln x','a、x、y 均大于 0。','求 ln 12−ln 3。','减法对应除法，合成 ln(12/3)。|答案是 ln 4。','ln(x+y) 不能拆成两个对数相加。'],
+ ['极限','等价无穷小','sin x ∼ tan x ∼ x|ln(1+x) ∼ eˣ−1 ∼ x|1−cos x ∼ [x²;2]','x→0，用弧度。∼ 表示两式之比趋近 1。','求 x→0 时 [1−cos(3x);x²] 的极限。','把整个 3x 看成小量。|分子等价于 (3x)²/2。|除以 x² 后得到 9/2。','加减项可能抵消，不能随意逐项替换。'],
+ ['极限','两个重要极限','lim₍ₓ→₀₎ [sin x;x]=1|lim₍ₓ→₀₎ (1+x)^{1/x}=e','三角函数用弧度。第二式底数在零附近为正。','求 x→0 时 (1+2x)^{3/x} 的极限。','令 t=2x，则 3/x=6/t。|原式是 (1+t)^{1/t} 的六次方。|极限为 e⁶。','把指数改写后要补回常数倍。'],
+ ['极限','洛必达法则','lim [f(x);g(x)]=lim [f′(x);g′(x)]','先确认 0/0 或 ∞/∞ 型。在相应去心邻域内均可导，g′ 不为零，右侧极限存在或趋于正负无穷。','求 x→0 时 [eˣ−1−x;x²] 的极限。','代入得到 0/0，分子分母分别求导得 [eˣ−1;2x]。|仍是 0/0，再求导得 [eˣ;2]。|代入得到 1/2。','这里是分别求导，不能套商的求导公式。'],
+ ['求导','导数定义','f′(a)=lim₍ₕ→₀₎ [f(a+h)−f(a);h]','极限存在且有限。几何意义是曲线在该点的切线斜率。','用定义求 f(x)=x² 在 3 处的导数。','展开 (3+h)²−9=6h+h²。|除以 h 得 6+h。|令 h→0，斜率为 6。','先消去 h 再取极限。'],
+ ['求导','幂、指数与对数求导','(xⁿ)′=nx^{n−1}|(eˣ)′=eˣ　(aˣ)′=aˣ ln a|(ln x)′=[1;x]　(logₐ x)′=[1;x ln a]','一般实数幂取 x>0。对数要求 x>0，底数 a>0 且 a≠1。','求 y=3x⁴−2 ln x 的导数。','第一项降幂得 12x³。|第二项求导得 −2/x。|合并为 12x³−[2;x]，x>0。','区分 xⁿ 和 aˣ，先看变量在底数还是指数。'],
+ ['求导','三角函数与反三角函数','(sin x)′=cos x　(cos x)′=−sin x|(tan x)′=[1;cos²x]　(cot x)′=−[1;sin²x]|(arcsin x)′=[1;√{1−x²}]|(arccos x)′=−[1;√{1−x²}]|(arctan x)′=[1;1+x²]','弧度制，分母不可为零。反正弦、反余弦求导要求 |x|<1。','求 y=arctan(2x) 的导数。','外层求导得 [1;1+(2x)²]。|乘内层导数 2，得 [2;1+4x²]。','反余弦的导数带负号。'],
+ ['求导','乘积与商法则','(uv)′=u′v+uv′|(u/v)′=[u′v−uv′;v²]','u、v 均可导，作商时 v≠0。','求 y=x/eˣ 的导数。','取 u=x、v=eˣ，分别求导得 1、eˣ。|代入得 [eˣ−xeˣ;e^{2x}]。|约去 eˣ 得 [1−x;eˣ]。','分子是前导后减前后导，分母要平方。'],
+ ['求导','复合函数链式法则','y=f(u)，u=g(x)|y′=f′(g(x))·g′(x)','内外函数在对应点可导。由外向内逐层求导。','求 y=sin²(3x) 的导数。','最外层平方求导，得 2sin(3x)。|乘正弦的导数 cos(3x)。|再乘 3，得到 6sin(3x)cos(3x)。','每层都要乘一次导数。'],
+ ['应用','切线与法线','切线　y−f(a)=f′(a)(x−a)|法线　y−f(a)=−[1;f′(a)](x−a)','曲线在 a 处可导。若 f′(a)=0，法线为 x=a。','求 y=x² 在 x=1 处的切线和法线。','点为 (1,1)，导数为 2x，所以斜率是 2。|切线 y−1=2(x−1)。|法线 y−1=−[1;2](x−1)。','先算点的纵坐标，别直接用原点。'],
+ ['应用','单调性与极值','f′>0 ⇒ 递增　f′<0 ⇒ 递减|左正右负 ⇒ 极大　左负右正 ⇒ 极小','连续函数在分界点两侧区间可导，检查导数符号。','求 f(x)=x³−3x 的极值。','求导并分解为 3(x−1)(x+1)。|以 −1、1 分段，符号依次为正、负、正。|极大值 f(−1)=2，极小值 f(1)=−2。','导数为零不保证有极值，例如 x³ 在零点。'],
+ ['积分','不定积分基本表','∫ xⁿ dx=[x^{n+1};n+1]+C|∫ [1;x] dx=ln|x|+C|∫ eˣ dx=eˣ+C|∫ sin x dx=−cos x+C|∫ cos x dx=sin x+C','幂公式要求 n≠−1，在函数有定义的开区间使用。','求 ∫(3x²+2/x) dx。','拆成两项分别积分。|第一项为 x³，第二项为 2ln|x|。|合并得 x³+2ln|x|+C，x≠0。','不定积分别漏常数 C。'],
+ ['积分','换元积分','∫ f(g(x))g′(x) dx=F(g(x))+C','F′=f，g 可导。先找内层及其导数。','求 ∫ 2x cos(x²) dx。','令 u=x²，则 du=2x dx。|原式变为 ∫ cos u du=sin u+C。|换回 x 得 sin(x²)+C。','如果题目只有 x dx，需要额外乘 1/2。'],
+ ['积分','分部积分','∫ u dv=uv−∫ v du','u、v 连续可导。优先让求导后会简化的因子作 u。','求 ∫ xeˣ dx。','令 u=x，dv=eˣ dx，故 du=dx，v=eˣ。|代入得 xeˣ−∫ eˣ dx。|答案为 (x−1)eˣ+C。','第二项前是减号。'],
+ ['积分','牛顿–莱布尼茨公式','∫ₐᵇ f(x) dx=F(b)−F(a)','f 在闭区间连续，F 为其原函数。','求 ∫₀² (3x²+1) dx。','求原函数 F(x)=x³+x。|上限代入得 10，下限代入得 0。|相减得到 10。','定积分有正负，求几何面积时需按符号分段。']
+ ];
+ const math=s=>{
+  const node=(name,t)=>{const x=document.createElementNS('http://www.w3.org/1998/Math/MathML',name);if(t)x.textContent=t;return x};
+  function row(str){
+   const r=node('mrow');
+   for(const part of str.split(/(\[[^\]]+\]|√\{[^}]+\}|.\^\{[^}]+\})/u).filter(Boolean)){
+    if(part.startsWith('[')){const [a,b]=part.slice(1,-1).split(';');add(r,add(node('mfrac'),row(a),row(b)))}
+    else if(part.startsWith('√{'))add(r,add(node('msqrt'),row(part.slice(2,-1))));
+    else if(part.includes('^{'))add(r,add(node('msup'),node('mi',part[0]),row(part.slice(3,-1))));
+    else add(r,node('mtext',part));
+   }return r;
+  }
+  if(!/[\[√^]/.test(s))return E('span','',s);const m=node('math');m.setAttribute('aria-label',s);return add(m,row(s));
+ };
+ const search=E('input');search.type='search';search.placeholder='搜公式、题型或知识点';search.value=query;
+ const bar=E('div','actions'),out=E('div','stack'),info=E('p','muted');
+ let cat='全部';
+ const lessons=[
+ ['把根号变成能约掉的东西','√9 读作根号九，表示平方等于 9 的非负数，所以等于 3。共轭式就是把两项中间的加减号换一下。','先算 (5−2)(5+2)。展开是 25+10−10−4，中间两项抵消，只剩 25−4。|把 5 换成 √(1+x)，把 2 换成 1。相乘后得到 (1+x)−1，刚好只剩 x。|为什么上下都要乘？只乘分子会改变数值。上下同乘，相当于乘了一个 1。','化简 1/(√3+1)，分子分母应该同乘什么？','√3−1','√3+1','前者能让分母变成 3−1=2，结果是 (√3−1)/2。后者会留下 2√3。'],
+ ['看到对数，先问几次方','2³=8 表示 2×2×2=8。反过来问 2 的几次方是 8，就写成 log₂8，答案是 3。ln 表示底数为 e 的对数，e 约为 2.718。','2³×2² 是五个 2 相乘，所以指数相加。|反过来看，log₂8+log₂4=3+2=5，恰好等于 log₂32。|两个对数相减，就把里面的数相除。题中的 12÷3=4，保留 ln 即可。','log₂16−log₂4 等于多少？','3','2','16÷4=4，再问 2 的几次方等于 4。因为 2²=4，所以答案是 2。'],
+ ['用简单式子估计很小的量','x→0 表示 x 越来越接近 0。符号 ∼ 表示两边的比值越来越接近 1。','把计算器调到弧度模式。sin(0.1) 约为 0.09983，sin(0.01) 约为 0.00999983，和输入越来越接近。|遇到 1−cos，要记住它和角度的平方有关。角度是 3x，平方就是 9x²。|再除以 2，最后和分母 x² 约掉，留下 9/2。','当 x→0，sin(5x)/x 趋近多少？','5','1','sin(5x) 与 5x 等价。分母只有 x，约掉后还剩 5。'],
+ ['把陌生的式子凑成熟悉的形状','lim 读作极限。看见分数先代入试一试。出现 0/0 说明直接代入还算不出答案。','sin(2x)/x 的上下角度不配套。乘一个 2，再除一个 2，就能写成 2·sin(2x)/(2x)。|后半部分趋于 1，整体趋于 2。|碰到 1 加一个小量再取很大的次方，就看小量与指数相乘得到多少。例题中 2x 乘 3/x 等于 6。','x→0 时，(1+x) 的 2/x 次方趋近什么？','2e','e²','指数 2/x 等于 2·(1/x)，所以整个标准式要平方。'],
+ ['分数代进去算不动时怎么办','先学完下方的求导。f′ 读作 f 的导数，表示函数随输入变化有多快。洛必达法则可以把特定分式极限换成两个导数的比。','以 (eˣ−1)/x 为例。x=0 时，e⁰=1，分子和分母都是 0。|分子求导，eˣ 保持不变，常数 1 的导数是 0。分母 x 的导数是 1。|得到 eˣ/1，现在代入 0，答案为 1。若仍为 0/0，先重新检查条件。','x→0 时，(1+x)/x 可以直接用洛必达吗？','不可以','可以','分子趋于 1，分母趋于 0，不符合条件。左右两边还会分别趋于负无穷和正无穷。'],
+ ['从平均速度理解导数','假设走过的路程是 t² 米。第 3 秒时走了 9 米，第 4 秒时走了 16 米，这一秒平均速度是 7 米每秒。','把间隔缩到 0.1 秒。3.1²=9.61，多走 0.61 米，除以 0.1 得 6.1。|再缩到 0.01 秒，平均速度变成 6.01。间隔越短，越接近 6。|公式里 h 是时间间隔，f(a+h)−f(a) 是多走的路程。它们的比值趋近的数就是瞬时速度。','若 f(x)=x²，在 x=2 处的导数是多少？','2','4','(2+h)²−4=4h+h²，除以 h 得 4+h。当 h 趋近 0 时结果趋近 4。'],
+ ['先分清谁在变化','x 是变量，n 在幂公式中是固定数字。求导符号 ′ 写在函数右上方，表示求变化率。','以 x³ 为例。把右上角的 3 搬到前面作乘数，再把原指数减 1，得到 3x²。|如果前面已经有 5，就乘起来，5x³ 的导数是 15x²。|单独的常数不会变化，导数是 0。比如 5x³+8 的导数仍是 15x²。','4x³−7 的导数是什么？','12x²','4x²','3 先乘前面的 4 得 12，再将指数 3 减为 2，最后常数 −7 求导为 0。'],
+ ['看清角度和函数名','sin 是正弦，cos 是余弦，tan 是正切。弧度是量角度的另一种单位，π 弧度等于 180 度。arctan 是根据正切值反求角度。','先认最简单的一对。sin x 求导变成 cos x，cos x 求导变成 −sin x。|例如 y=cos x，在 x=0 处斜率为 −sin 0=0。|如果括号里是 2x，角度变化速度也翻倍，所以对外层求导后还要乘 2。','cos(3x) 的导数是什么？','3sin(3x)','−3sin(3x)','余弦求导带负号，里面 3x 的导数是 3。两项都要保留。'],
+ ['两个会变的量相乘或相除','u 和 v 是给两个式子起的临时名字。看到 x² 和 eˣ 相乘，可以先把它们分开写。','想象长方形的长和宽同时变大。面积的变化既来自长的变化，也来自宽的变化。|所以求乘积的导数要算两次。先只动前面，得到 2xeˣ。再只动后面，得到 x²eˣ。|把两份相加就是 (2x+x²)eˣ。若中间是除号，再看下面的商法则例题。','x·sin x 的导数是什么？','sin x+x cos x','cos x','前面求导是 1，第一项为 sin x。后面求导是 cos x，第二项为 x cos x。'],
+ ['从最外面一层往里拆','把 (2x+1)³ 想成两道工序。先把 x 乘 2 再加 1，最后把结果立方。最后做的运算就是最外层。','用 u 暂时代替 2x+1。外层 u³ 的导数是 3u²。|里面 u=2x+1 的导数是 2。|相乘为 6u²，把 u 换回去，结果是 6(2x+1)²。','(5x−1)² 的导数是什么？','2(5x−1)','10(5x−1)','外层平方给出 2(5x−1)，内层 5x−1 再贡献一个 5。'],
+ ['知道一个点和斜率就能写直线','斜率表示横着走 1 个单位时，直线往上走多少。切线沿曲线在这个点的方向走，法线与它垂直。','直线经过 (1,1)，斜率是 2。向右走 1 就上升 2，所以还经过 (2,3)。|任意一点 (x,y) 与起点的横向差是 x−1，纵向差是 y−1，因此 y−1=2(x−1)。|把两条非竖直的垂直直线的斜率相乘，结果为 −1，所以法线斜率是 −1/2。','切线斜率为 −3，法线斜率是多少？','1/3','−1/3','−3 乘 1/3 正好等于 −1。'],
+ ['像看上坡和下坡一样判断极值','沿横轴从左往右看。导数为正像上坡，导数为负像下坡。极大值是附近的山顶，极小值是附近的谷底。','先找导数为 0 或导数不存在且函数有定义的位置。它们把定义域分成几段。|例题里可分别取 −2、0、2 试符号。代入导数得到 9、−3、9。|所以先上后下，再上。要算山顶有多高，必须把横坐标代回原函数。','导数从负变正，对应什么？','极大值','极小值','先下坡再上坡，中间是谷底。'],
+ ['积分就是反过来找原来的函数','∫ 读作积分。dx 告诉你对 x 积分。一个函数求导后得到题中的式子，这个函数就是原函数。','要算 ∫ x² dx，先猜 x³，因为求导会把指数减 1。|检查发现 x³ 求导是 3x²，多了 3 倍，所以要除以 3。|x³/3 加上任何常数，求导都一样。用 C 表示所有可能的常数。','∫ 4x³ dx 等于什么？','x⁴+C','12x²+C','把 x⁴+C 求导，恰好得到 4x³。用求导可以检查积分答案。'],
+ ['把重复出现的部分换成一个字母','换元是把复合函数求导的过程倒过来。关键是看括号里面的式子求导后，能不能在外面找到。','例如 ∫ cos(3x) dx，令 u=3x。|因为 u 随 x 的变化率是 3，所以 du=3 dx，也就是 dx=du/3。|换完得到 ∫ cos u du 的三分之一，最后是 sin(3x)/3+C。','∫ sin(2x) dx 等于什么？','−cos(2x)+C','−cos(2x)/2+C','求导检查时，里面的 2x 会多乘一个 2，所以积分时先除以 2。'],
+ ['把难积分换成容易积分','分部积分常用在两种不同类型的函数相乘时。u 是准备求导的部分，dv 是准备积分的部分。','例如 x cos x。x 求导会变成 1，正好能把这个因子简化掉。|选择 u=x，dv=cos x dx。得到 du=dx，v=sin x。|代入后是 x sin x−∫ sin x dx。由于 sin x 的原函数是 −cos x，结果为 x sin x+cos x+C。','计算 ∫ x²eˣ dx，哪一项选作 u 更能降低多项式次数？','x²','eˣ','x² 求导后变成 2x，再用一次分部积分就能把 x 消掉。'],
+ ['定积分要算出一个数','积分号下方是起点，上方是终点。把曲线下方切成许多细条，再把每条的带符号面积加起来，就是定积分的直观意思。','先看最简单的 ∫₀³ 2 dx。图像是一条高度为 2 的水平线，宽度为 3，面积就是 6。|用公式算，2 的原函数是 2x。先把 3 代进去得 6，再把 0 代进去得 0。|两者相减仍是 6。加在原函数上的常数相减时会消掉。','∫₁³ 2x dx 等于多少？','9','8','原函数是 x²。上限代入是 9，下限代入是 1，所以结果为 8。']
+ ];
+ function basics(){
+  const box=E('article','lesson glass');
+  add(box,E('h2','','先从看懂式子开始'),E('p','','先把 x 当成一个空格。看到 x=3，就把式子中每个 x 都换成 3。相邻的数字和字母之间省略了乘号，2x 就是 2×x。'));
+  const demo=E('input'),result=E('p','question');
+  demo.type='range';demo.min=-4;demo.max=4;demo.value=3;demo.setAttribute('aria-label','改变 x 的值');
+  const refresh=()=>{const x=Number(demo.value),v=x<0?'('+x+')':String(x);result.textContent='x = '+x+' 时\n2x = 2 × '+v+' = '+2*x+'\nx² = '+v+' × '+v+' = '+x*x+'\nf(x) = x² + 1 = '+(x*x+1)};
+  demo.oninput=refresh;refresh();
+  add(box,E('p','','拖动滑块，看看乘 2 和平方有什么区别。'),demo,result,E('p','','f(x) 读作“函数 f 在 x 处的值”。这里的规则是先平方再加 1。试着把滑块拖到 −2，看看为什么结果是 5。'));
+  demoLink(box,0);
+  const help=E('details');
+  add(help,E('summary','','分数、负号和括号怎么算？'),E('p','','① 括号最先算。2×(3+1)=8，去掉括号变成 2×3+1=7。\n② 平方先于前面的负号。−2²=−4，而 (−2)²=4。\n③ 分数就是除法。上面叫分子，下面叫分母。6/3=2，分母不能是 0。\n④ 约分要看乘法因子。6x/(3x)=2 要求 x≠0。但 (6+x)/(3+x) 不能直接消掉加号后的 x。试着代入 x=1，实际结果是 7/4。'));
+  add(box,help,E('p','muted','建议顺序　基础 → 极限前两课 → 求导 → 回看洛必达法则 → 应用 → 积分。每次先学一课，答完自测再往下走。'));
+  return box;
+ }
+ const card=(g)=>{
+  const [c,title,f,cond,q,steps,trap]=g;
+  const idx=groups.indexOf(g);
+  const [goal,meaning,walk,quiz,a,b,why]=lessons[idx];
+  const box=E('article','lesson glass'),panel=E('div','equations');
+  for(const line of f.replaceAll('|x|','ABS').split('|').map(x=>x.replaceAll('ABS','|x|')))add(panel,add(E('div'),math(line)));
+  const d=E('details');
+  add(d,E('summary','','例题与分步解答'),add(E('p','question'),math(q)));
+  const solution=steps.split('|').map((s,i)=>add(E('p','working'),E('b','label','第 '+(i+1)+' 步　'),math(s)));
+  const tip=E('p','label','易错点　'+trap);
+  const controls=E('div','actions stepper'),counter=E('small');
+  const nextStep=btn('下一步',()=>reveal(count===solution.length?1:count+1),'primary');
+  const showAll=btn('看全部',()=>reveal(solution.length));
+  let count=1;
+  function reveal(k){
+   count=k;
+   solution.forEach((row,i)=>{row.hidden=i>=k});
+   counter.textContent=k+' / '+solution.length;
+   tip.hidden=k<solution.length;
+   nextStep.textContent=tip.hidden?'下一步':'从头看';
+   showAll.hidden=!tip.hidden;
+   if(d.isConnected)animateIn(solution[k-1],[{opacity:.25,transform:'translateX(-8px)'},{opacity:1,transform:'translateX(0)'}]);
+  }
+  counter.setAttribute('role','status');
+  add(d,...solution,tip,add(controls,nextStep,showAll,counter));reveal(1);
+  add(box,E('small','label',c+' · 第 '+(idx+1)+' 课'),E('h3','',title),E('p','label',goal),E('p','',meaning));
+  demoLink(box,({2:4,3:1,4:1,5:2,6:3,7:4,10:3,11:3,15:5})[idx]);
+  walk.split('|').forEach((part,i)=>add(box,add(E('p'),E('b','label','第 '+(i+1)+' 步　'),part)));
+  const test=E('div','question'),opts=E('div','actions'),reply=E('p');
+  reply.setAttribute('role','status');
+  const correct=[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1][idx];
+  [a,b].forEach((v,i)=>add(opts,btn(v,()=>{
+   for(const option of opts.children)option.className='';
+   opts.children[correct].className='primary';
+   reply.className=i===correct?'quiz-ok':'quiz-review';
+   animateIn(reply,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}]);
+   reply.textContent=(i===correct?'答对了。':'再看一下，答案是 '+[a,b][correct]+'。')+why;
+  })));
+  add(test,E('b','','自己试一题'),E('p','',quiz),opts,reply);
+  d.open=true;
+  return add(box,E('b','','公式速查'),panel,E('p','','使用条件　'+cond),d,test);
+ };
+ function fill(){
+  const q=query.trim().toLowerCase();
+  const hits=groups.filter((g,i)=>(cat==='全部'||g[0]===cat)&&[...g,...lessons[i]].join(' ').toLowerCase().includes(q));
+  info.textContent=hits.length+' 组公式 · 点击下一步查看解法';
+  for(const b of bar.children)b.className=b.textContent===cat?'primary':'';
+  out.replaceChildren();if(!q&&(cat==='全部'||cat==='基础'))add(out,basics());add(out,...hits.map(card));
+  if(cat==='全部'){
+   const ns=data.notes.filter(n=>n.subject==='数学'&&matches(n,q));
+   if(ns.length)add(out,E('h2','','高数笔记'),...ns.map(n=>lesson(n,true)));
+  }
+ }
+ for(const c of ['全部',...new Set(groups.map(g=>g[0]))])add(bar,btn(c,()=>{cat=c;fill()}));
+ search.oninput=()=>{query=search.value;fill()};
+ add(view,add(E('div','panel glass'),search,bar,info),out);fill();
+}
+
+function render(){motion?.dispose();if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
 const system=matchMedia('(prefers-color-scheme: dark)');
 function setTheme(){
  const dark=document.documentElement.dataset.theme==='dark';
@@ -308,6 +479,7 @@ function setTheme(){
 }
 $('#theme').onclick=()=>{
  const v=$('#theme').querySelector('.moon')?'dark':'light';
+ animateIn($('#theme'),[{transform:'rotate(-65deg) scale(.78)'},{transform:'rotate(0) scale(1)'}]);
  document.documentElement.dataset.theme=v;
  try{localStorage.setItem('tanxiao-glass-theme',v)}catch{}
  setTheme();
