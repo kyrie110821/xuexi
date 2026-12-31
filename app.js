@@ -200,7 +200,7 @@ function home(){
  const number=add(E('div','number'),E('b','',String(count)),E('span','','/ '+tasks.length));
  add(ring,add(E('div','lens'),number,E('small','','今日完成')));
  const stats=add(E('div','stats'),stat('数学','高等数学'),stat('英语','专升本英语'),stat('错题','错题本'));
- add(view,add(hero,copy,ring),stats,spotlight());
+ add(view,add(hero,copy,ring),stats,add(btn('',()=>go('公式'),'formula-link glass'),icon('formula'),'高数公式手册 · 16 组公式与例题',icon('right')),spotlight());
 }
 function openLesson(n,taskId=null){
  const origin=selection?.origin||{page,query,scroll:window.scrollY,expanded:new Set(opened)};
@@ -297,7 +297,67 @@ function manage(){const p=E('div','panel glass');add(p,E('h2','','导入与备�
  const restore=E('input','file');restore.type='file';restore.accept='.json,application/json';restore.setAttribute('aria-label','恢复完整备份');restore.onchange=async()=>{try{if(blocked)throw Error('先备份异常旧数据');const d=normalize(await readFile(restore));if(confirm('恢复会替换当前个人进度和本地笔记。确认已导出当前备份？')){data=d;progress.clear();save();say('备份已恢复，缺失的内置专题已补回。');render()}}catch(e){say('恢复失败：'+e.message)}finally{restore.value=''}};
  add(p,E('label','','增量导入（不覆盖旧资料）'),merge,E('label','','恢复完整备份（确认后替换）'),restore);
  const info=E('div','panel glass');add(info,E('h2','','应用安装'),E('p','copy','正式 HTTPS 部署后，在 iPhone / iPad Safari 中点击分享 → 添加到主屏幕。首次成功缓存后可尝试离线学习。当前为本地数据模式，不提供云端账号或自动识题。'),E('p','muted','内置 '+seed.length+' 个专题，新增专题可在首页查看。'),E('p','muted','历史待补录题：'+data.pending.length+' 条（仅显示导入到本设备的记录）。'));add(view,p,info)}
-function render(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')list(data.notes.filter(n=>n.subject==='数学'),true);else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+function handbook(){
+ const groups=[
+ ['基础','平方差与有理化','(a+b)(a−b)=a²−b²|√{x}−√{y}=[x−y;√{x}+√{y}]','x、y 非负且不同时为零时才能用第二式。','化简 [√{1+x}−1;x]，x>0。','上下同乘 √{1+x}+1。|分子变为 1+x−1=x。|约掉 x，得到 [1;√{1+x}+1]。','约分后仍保留原定义域。'],
+ ['基础','指数与对数','a^{m+n}=aᵐ·aⁿ|ln(xy)=ln x+ln y|ln(xʳ)=r ln x','a、x、y 均大于 0。','求 ln 12−ln 3。','减法对应除法，合成 ln(12/3)。|答案是 ln 4。','ln(x+y) 不能拆成两个对数相加。'],
+ ['极限','等价无穷小','sin x ∼ tan x ∼ x|ln(1+x) ∼ eˣ−1 ∼ x|1−cos x ∼ [x²;2]','x→0，用弧度。∼ 表示两式之比趋近 1。','求 x→0 时 [1−cos(3x);x²] 的极限。','把整个 3x 看成小量。|分子等价于 (3x)²/2。|除以 x² 后得到 9/2。','加减项可能抵消，不能随意逐项替换。'],
+ ['极限','两个重要极限','lim₍ₓ→₀₎ [sin x;x]=1|lim₍ₓ→₀₎ (1+x)^{1/x}=e','三角函数用弧度。第二式底数在零附近为正。','求 x→0 时 (1+2x)^{3/x} 的极限。','令 t=2x，则 3/x=6/t。|原式是 (1+t)^{1/t} 的六次方。|极限为 e⁶。','把指数改写后要补回常数倍。'],
+ ['极限','洛必达法则','lim [f(x);g(x)]=lim [f′(x);g′(x)]','先确认 0/0 或 ∞/∞ 型。在相应去心邻域内均可导，g′ 不为零，右侧极限存在或趋于正负无穷。','求 x→0 时 [eˣ−1−x;x²] 的极限。','代入得到 0/0，分子分母分别求导得 [eˣ−1;2x]。|仍是 0/0，再求导得 [eˣ;2]。|代入得到 1/2。','这里是分别求导，不能套商的求导公式。'],
+ ['求导','导数定义','f′(a)=lim₍ₕ→₀₎ [f(a+h)−f(a);h]','极限存在且有限。几何意义是曲线在该点的切线斜率。','用定义求 f(x)=x² 在 3 处的导数。','展开 (3+h)²−9=6h+h²。|除以 h 得 6+h。|令 h→0，斜率为 6。','先消去 h 再取极限。'],
+ ['求导','幂、指数与对数求导','(xⁿ)′=nx^{n−1}|(eˣ)′=eˣ　(aˣ)′=aˣ ln a|(ln x)′=[1;x]　(logₐ x)′=[1;x ln a]','一般实数幂取 x>0。对数要求 x>0，底数 a>0 且 a≠1。','求 y=3x⁴−2 ln x 的导数。','第一项降幂得 12x³。|第二项求导得 −2/x。|合并为 12x³−[2;x]，x>0。','区分 xⁿ 和 aˣ，先看变量在底数还是指数。'],
+ ['求导','三角函数与反三角函数','(sin x)′=cos x　(cos x)′=−sin x|(tan x)′=[1;cos²x]　(cot x)′=−[1;sin²x]|(arcsin x)′=[1;√{1−x²}]|(arccos x)′=−[1;√{1−x²}]|(arctan x)′=[1;1+x²]','弧度制，分母不可为零。反正弦、反余弦求导要求 |x|<1。','求 y=arctan(2x) 的导数。','外层求导得 [1;1+(2x)²]。|乘内层导数 2，得 [2;1+4x²]。','反余弦的导数带负号。'],
+ ['求导','乘积与商法则','(uv)′=u′v+uv′|(u/v)′=[u′v−uv′;v²]','u、v 均可导，作商时 v≠0。','求 y=x/eˣ 的导数。','取 u=x、v=eˣ，分别求导得 1、eˣ。|代入得 [eˣ−xeˣ;e^{2x}]。|约去 eˣ 得 [1−x;eˣ]。','分子是前导后减前后导，分母要平方。'],
+ ['求导','复合函数链式法则','y=f(u)，u=g(x)|y′=f′(g(x))·g′(x)','内外函数在对应点可导。由外向内逐层求导。','求 y=sin²(3x) 的导数。','最外层平方求导，得 2sin(3x)。|乘正弦的导数 cos(3x)。|再乘 3，得到 6sin(3x)cos(3x)。','每层都要乘一次导数。'],
+ ['应用','切线与法线','切线　y−f(a)=f′(a)(x−a)|法线　y−f(a)=−[1;f′(a)](x−a)','曲线在 a 处可导。若 f′(a)=0，法线为 x=a。','求 y=x² 在 x=1 处的切线和法线。','点为 (1,1)，导数为 2x，所以斜率是 2。|切线 y−1=2(x−1)。|法线 y−1=−[1;2](x−1)。','先算点的纵坐标，别直接用原点。'],
+ ['应用','单调性与极值','f′>0 ⇒ 递增　f′<0 ⇒ 递减|左正右负 ⇒ 极大　左负右正 ⇒ 极小','连续函数在分界点两侧区间可导，检查导数符号。','求 f(x)=x³−3x 的极值。','求导并分解为 3(x−1)(x+1)。|以 −1、1 分段，符号依次为正、负、正。|极大值 f(−1)=2，极小值 f(1)=−2。','导数为零不保证有极值，例如 x³ 在零点。'],
+ ['积分','不定积分基本表','∫ xⁿ dx=[x^{n+1};n+1]+C|∫ [1;x] dx=ln|x|+C|∫ eˣ dx=eˣ+C|∫ sin x dx=−cos x+C|∫ cos x dx=sin x+C','幂公式要求 n≠−1，在函数有定义的开区间使用。','求 ∫(3x²+2/x) dx。','拆成两项分别积分。|第一项为 x³，第二项为 2ln|x|。|合并得 x³+2ln|x|+C，x≠0。','不定积分别漏常数 C。'],
+ ['积分','换元积分','∫ f(g(x))g′(x) dx=F(g(x))+C','F′=f，g 可导。先找内层及其导数。','求 ∫ 2x cos(x²) dx。','令 u=x²，则 du=2x dx。|原式变为 ∫ cos u du=sin u+C。|换回 x 得 sin(x²)+C。','如果题目只有 x dx，需要额外乘 1/2。'],
+ ['积分','分部积分','∫ u dv=uv−∫ v du','u、v 连续可导。优先让求导后会简化的因子作 u。','求 ∫ xeˣ dx。','令 u=x，dv=eˣ dx，故 du=dx，v=eˣ。|代入得 xeˣ−∫ eˣ dx。|答案为 (x−1)eˣ+C。','第二项前是减号。'],
+ ['积分','牛顿–莱布尼茨公式','∫ₐᵇ f(x) dx=F(b)−F(a)','f 在闭区间连续，F 为其原函数。','求 ∫₀² (3x²+1) dx。','求原函数 F(x)=x³+x。|上限代入得 10，下限代入得 0。|相减得到 10。','定积分有正负，求几何面积时需按符号分段。']
+ ];
+ const math=s=>{
+  const node=(name,t)=>{const x=document.createElementNS('http://www.w3.org/1998/Math/MathML',name);if(t)x.textContent=t;return x};
+  function row(str){
+   const r=node('mrow');
+   for(const part of str.split(/(\[[^\]]+\]|√\{[^}]+\}|.\^\{[^}]+\})/u).filter(Boolean)){
+    if(part.startsWith('[')){const [a,b]=part.slice(1,-1).split(';');add(r,add(node('mfrac'),row(a),row(b)))}
+    else if(part.startsWith('√{'))add(r,add(node('msqrt'),row(part.slice(2,-1))));
+    else if(part.includes('^{'))add(r,add(node('msup'),node('mi',part[0]),row(part.slice(3,-1))));
+    else add(r,node('mtext',part));
+   }return r;
+  }
+  if(!/[\[√^]/.test(s))return E('span','',s);const m=node('math');m.setAttribute('aria-label',s);return add(m,row(s));
+ };
+ const search=E('input');search.type='search';search.placeholder='搜公式、题型或知识点';search.value=query;
+ const bar=E('div','actions'),out=E('div','stack'),info=E('p','muted');
+ let cat='全部';
+ const card=([c,title,f,cond,q,steps,trap])=>{
+  const box=E('article','lesson glass'),panel=E('div','equations');
+  for(const line of f.replaceAll('|x|','ABS').split('|').map(x=>x.replaceAll('ABS','|x|')))add(panel,add(E('div'),math(line)));
+  const d=E('details');
+  add(d,E('summary','','例题与分步解答'),add(E('p','question'),math(q)));
+  steps.split('|').forEach((s,i)=>add(d,add(E('p'),E('b','',i+1+'　'),math(s))));
+  add(d,E('p','label','易错点　'+trap));
+  return add(box,E('small','label',c),E('h3','',title),panel,E('p','',cond),d);
+ };
+ function fill(){
+  const q=query.trim().toLowerCase();
+  const hits=groups.filter(g=>(cat==='全部'||g[0]===cat)&&g.join(' ').toLowerCase().includes(q));
+  info.textContent=hits.length+' 组公式 · 展开例题查看解法';
+  for(const b of bar.children)b.className=b.textContent===cat?'primary':'';
+  out.replaceChildren(...hits.map(card));
+  if(cat==='全部'){
+   const ns=data.notes.filter(n=>n.subject==='数学'&&matches(n,q));
+   if(ns.length)add(out,E('h2','','高数笔记'),...ns.map(n=>lesson(n,true)));
+  }
+ }
+ for(const c of ['全部',...new Set(groups.map(g=>g[0]))])add(bar,btn(c,()=>{cat=c;fill()}));
+ search.oninput=()=>{query=search.value;fill()};
+ add(view,add(E('div','panel glass'),search,bar,info),out);fill();
+}
+
+function render(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
 const system=matchMedia('(prefers-color-scheme: dark)');
 function setTheme(){
  const dark=document.documentElement.dataset.theme==='dark';
