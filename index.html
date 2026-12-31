@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./study-data.js"></script>
   <link rel="stylesheet" href="./motion.css">
+  <link rel="stylesheet" href="./reader.css">
+  <script defer src="./guides.js"></script>
   <script defer src="./motion.js"></script>
   <script defer src="./app.js"></script>
 </head>
@@ -35,7 +37,7 @@
     </aside>
     <main>
       <header>
-        <h1 id="heading" tabindex="-1">学习总览</h1>
+        <h1 id="heading" tabindex="-1">互动课堂</h1>
         <div class="header-tools">
           <button id="find" class="glass" aria-label="搜索全部专题" aria-haspopup="dialog"></button>
           <button id="motion-toggle" class="glass" aria-label="减少动态效果" aria-pressed="false" hidden>
@@ -46,7 +48,7 @@
       </header>
       <div id="notice" role="status" aria-live="polite"></div>
       <section id="view" aria-label="学习内容"></section>
-      <footer>原创练习 · 学习记录仅存于当前浏览器</footer>
+      <footer>学习进度保存在此设备</footer>
     </main>
   </div>
   <nav class="tabs glass" id="tabs" aria-label="底部导航"></nav>

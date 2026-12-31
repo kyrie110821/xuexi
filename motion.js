@@ -103,7 +103,7 @@ window.StudyMotion = (() => {
       if(tangent)return ['斜率 = 2 × '+signed(x)+' = '+fmt(2*x),
         x===0?'最低点的切线是水平的，斜率正好为 0。':x<0?'橙线从左往右下倾，斜率是负数。试着把 x 移到 0。':'橙线向右上方倾斜。x 越大，斜率越大，坡越陡。'];
       return ['y = '+signed(x)+' × '+signed(x)+' = '+fmt(y,4),
-        x===0?'点到达最低处。0 乘 0 还是 0。':x<0?'横坐标为负。两个负数相乘得正数，所以点在横轴上方。':'换成 x = −'+fmt(x)+' 试试。左右两个点到横轴的高度相同。'];
+        x===0?'点到达最低处。0 乘 0 还是 0。':x<0?'x 在 0 的左边。两个负数相乘得正数，所以蓝点在横轴上方。':'换成 x = −'+fmt(x)+' 试试。左右两个点到横轴的高度相同。'];
     };
   }
   function limit(root){
@@ -115,7 +115,7 @@ window.StudyMotion = (() => {
     txt(root,X(1)-4,Y(2)-23,'(1, 2)','end');
     return x=>{
       l(X(x),Y(1+x));r(X(2-x),Y(3-x));
-      return x===1?['极限 = 2，原式在 1 处无定义','原式变成 0/0。空心点表示这里没取值，但两边都在靠近 2。']:
+      return x===1?['高度趋近 2，空心点没有取值','把 1 代进去就成了 0÷0，不能算。看左右两边，高度都在靠近 2，所以极限是 2。']:
         ['左边 y = '+fmt(1+x)+'　右边 y = '+fmt(3-x),'两点从两侧靠近空心点。只要 x ≠ 1，约去 x−1 后就得到 y = x+1。'];
     };
   }
@@ -135,7 +135,7 @@ window.StudyMotion = (() => {
       set(triangle,{d:'M'+X(1)+' '+Y(1)+' H'+X(x)+' V'+Y(y)});
       b(X(x),Y(y));
       set(label,{x:X(x)+12,y:Y(y)-6,opacity:h<.12?0:1});
-      return h===0?['切线斜率 = 2','两点重合时不能再用 0 除以 0。看它们靠近的过程，斜率趋近 2，这就是此处的导数。']:
+      return h===0?['这一个点的坡度 = 2','现在两点重合了，直接算会得到 0÷0。回看刚才的数值，坡度越来越接近 2。这就是这一点的导数。']:
         ['斜率 = '+fmt(y-1,4)+' ÷ '+fmt(h)+' = '+fmt(m),
         'A 固定在 (1, 1)。B 比 A 向右走 '+fmt(h)+'，向上走 '+fmt(y-1,4)+'。用上升量除以水平距离。'];
     };
@@ -194,14 +194,97 @@ window.StudyMotion = (() => {
     };
   }
   const demos=[
-    ['平方','沿着抛物线走一遍','y = x²','x',-2,2,.01,root=>probe(root,false)],
+    ['平方','平方以后，点有多高？','y = x²','x',-2,2,.01,root=>probe(root,false)],
     ['极限','空心点能有极限吗？','y = (x²−1) / (x−1)','左点 x',0,1,.01,limit],
-    ['导数','从两点连线到切线','y = x²，A 的横坐标为 1','间距 h',2,0,.01,secant],
+    ['导数','两点越来越近，坡有多陡？','y = x²，A 的横坐标为 1','间距 h',2,0,.01,secant],
     ['切线','上坡、下坡与水平线','y = x²，斜率 = 2x','x',-2,2,.01,root=>probe(root,true)],
     ['正弦','圆上的点怎样画出波浪？','y = sin θ','角度 θ',0,360,1,sine],
     ['积分','把曲线下方切成小条','y = x²，区间 [0, 2]','条数',1,32,1,integral]
   ];
-  function build(initial=0,automatic=false){
+  // A short, concrete question leads each demonstration. The slider is always usable.
+  const warmups=[
+    ['平方','如果 x 是 −2，x² 等于多少？','平方就是把一个数和它自己相乘。蓝点有多高，结果就是多少。','−4','4',1,-2,'把 −2 写两遍，(−2) × (−2) = 4。两个负数相乘得到正数。'],
+    ['极限','两颗小球靠近时，高度越来越接近几？','看图中间的空心点。沿着蓝线，一颗从左边来，一颗从右边来。','2','1',0,1,'横着看是 1，竖着看是 2。两边的高度都靠近 2，这个目标叫极限。'],
+    ['导数','向右走 2 米，上升 8 米，平均每向右 1 米升多少？','从 A 到 B，横向从 1 到 3，高度从 1 到 9。把上升的高度除以横向距离。','4 米','6 米',0,2,'8 ÷ 2 = 4。这就是两点连线的斜率。点播放，让 B 靠近 A，你会看到斜率越来越接近 2。'],
+    ['切线','到达碗底时，橙线朝哪边倾斜？','把蓝线看成一个碗，橙线是贴在碗边的小尺子。观察蓝点最低时的尺子。','向右上方','保持水平',1,0,'碗底正好是从下坡变成上坡的位置。尺子是平的，这时的斜率为 0。'],
+    ['正弦','蓝点转到正上方，高度是多少？','圆心的高度是 0，从圆心到圆边的距离是 1。右边的橙点跟着蓝点一起升降。','0','1',1,90,'正上方比圆心高 1。蓝点从右边转过 90°，所以 sin 90° = 1。'],
+    ['积分','要更贴近蓝色曲线，选哪种切法？','想估算蓝线下的面积，可以先铺上长方形。观察每一条上方多出来的部分。','切成 2 条','切成 32 条',1,32,'切得越细，这道题多算的面积就越少。继续分下去，面积和会越来越接近 8/3，也就是约 2.667。']
+  ];
+  let homeIndex=0;
+  function classroom(root,ui){
+    const {play,reset,slow,value,figure,row,select,show,pause,book}=ui;
+    const top=element('div','class-top');
+    const choose=element('select','lesson-menu');
+    choose.setAttribute('aria-label','选择本节主题');
+    warmups.forEach(([name],index)=>{
+      const opt=element('option','',String(index+1).padStart(2,'0')+' / 06　'+name);
+      opt.value=String(index);choose.append(opt);
+    });
+    const heading=element('h2','prompt');
+    const intro=element('p','intro');
+    const pick=element('div','pick-two');
+    const feedback=element('div','feedback');
+    feedback.setAttribute('role','status');
+    const next=button('primary next-class','下一题 →',()=>change((homeIndex+1)%warmups.length,true));
+    const back=button('previous-class','上一题',()=>change(homeIndex-1,true));
+    const link=button('formula-link','公式手册 ›',book);
+    const area=element('div','practice');
+    const graph=element('div','sandbox');
+    const navigation=element('div','class-navigation');
+    const head=element('div','prompt-group');
+    const live=element('div','live-readout');
+    const actions=element('div','class-player');
+    const menu=element('div','class-menu');
+    menu.append(choose);top.append(menu,link);
+    heading.tabIndex=-1;
+    head.append(heading,intro);
+    live.append(value);
+    actions.append(play,row,slow);
+    const getReset=button('show-hint','重置',()=>reset.click());
+    const strip=element('div','readout-row');
+    strip.append(live,getReset);
+    graph.append(figure,strip,actions);
+    navigation.append(back,next);
+    area.append(pick,feedback,navigation);
+    const frame=element('div','class-frame');
+    frame.append(head,graph,area);
+    root.replaceChildren(top,frame);
+    root.classList.add('classroom');
+    function change(i,focus){
+      if(i<0)return;
+      homeIndex=i;select(i);choose.value=String(i);
+      const [,q,description,a,b,key,target,reason]=warmups[i];
+      heading.textContent=q;
+      intro.textContent=description;
+      next.textContent=i===warmups.length-1?'回到第一题':'下一题 →';
+      back.disabled=i===0;
+      feedback.replaceChildren();feedback.hidden=true;
+      pick.replaceChildren();
+      [a,b].forEach((v,j)=>{
+        const opt=button('answer-choice','',()=>{
+          pause();show(target);
+          for(const [idx,item] of [...pick.children].entries()){
+            item.classList.toggle('is-right',idx===key);
+            item.classList.toggle('is-wrong',idx===j&&idx!==key);
+            item.setAttribute('aria-pressed',String(idx===j));
+          }
+          feedback.hidden=false;
+          feedback.replaceChildren(element('b','',j===key?'答对了。':'答案是'+[a,b][key]+'。'),reason);
+          if(!still())feedback.animate?.([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:220});
+        });
+        opt.setAttribute('aria-pressed','false');
+        opt.append(element('small','',j?'B':'A'),v);
+        pick.append(opt);
+      });
+      if(focus){
+        if(!still())frame.animate?.([{opacity:.3,transform:'translateX(10px)'},{opacity:1,transform:'translateX(0)'}],{duration:200});
+        window.scrollTo(0,0);heading.focus({preventScroll:true});
+      }
+    }
+    choose.onchange=()=>change(Number(choose.value),true);
+    change(homeIndex,false);
+  }
+  function build(initial=0,automatic=false,book=null){
     const root=element('section','lab');
     const tabs=element('div','lab-switch');
     tabs.setAttribute('role','group');tabs.setAttribute('aria-label','切换数学动画');
@@ -235,7 +318,7 @@ window.StudyMotion = (() => {
       track.value=String(current);
       elapsed=(current-start)/(end-start)*duration;
       const val=fmt(current)+(unit==='角度 θ'?'°':'');
-      label.textContent=unit+' = '+val;
+      label.textContent=(book?['x','左 x','间距','x','角度','条数'][homeIndex]:unit)+' = '+val;
       track.setAttribute('aria-valuetext',label.textContent);
       const [result,note]=draw(current);
       value.textContent=result;
@@ -285,7 +368,8 @@ window.StudyMotion = (() => {
     })));
     track.onpointerdown=pause;
     track.oninput=()=>{pause();show(Number(track.value))};
-    select(initial);
+    if(book)classroom(root,{play,reset,slow,value,figure,row,select,show,pause,book});
+    else select(initial);
     wantsPlay=automatic&&!still();
     if('IntersectionObserver' in window){
       observer=new IntersectionObserver(entries=>{
@@ -299,17 +383,13 @@ window.StudyMotion = (() => {
     return {root,pause,destroy(){destroyed=true;pause();observer?.disconnect()}};
   }
   function dispose(){active?.destroy();active=null}
-  function attach(index,auto){
+  function attach(index,auto,book=null){
     dispose();
-    active=build(index,auto);
+    active=build(index,auto,book);
     return active.root;
   }
   function home(openBook){
-    const card=element('section','glass lab-card'),head=element('div','lab-head');
-    const top=element('h2','','动态数学课');
-    const link=button('formula-link','公式手册 ›',openBook);
-    head.append(top,link);
-    card.append(head,attach(0,firstVisit));
+    const card=attach(homeIndex,firstVisit,openBook);
     firstVisit=false;
     return card;
   }

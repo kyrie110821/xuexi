@@ -25,7 +25,7 @@ function normalize(d){
 try{raw=localStorage.getItem(key);if(raw!==null)data=normalize(JSON.parse(raw));}catch(e){if(raw!==null){blocked=true;say('旧数据读取异常：原始记录未覆盖。请到“资料管理”导出原始备份。')}else{storageError=true;say('当前浏览器无法读取本地存储，请及时导出备份。')}}
 function save(){if(blocked){say('旧资料尚未恢复；本次操作只在内存保存，请先导出原始备份。');return false;}try{localStorage.setItem(key,JSON.stringify(data));return true}catch(e){storageError=true;say('保存失败，请立即导出备份。');return false}}
 const nav=[
- ['首页','home','学习总览'],['数学','math','高等数学'],['英语','english','专升本英语'],
+ ['首页','home','互动课堂'],['数学','math','高等数学'],['英语','english','专升本英语'],
  ['错题','bookmark','错题复习'],['专项','target','专项突破'],['公式','formula','公式手册'],
  ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理']
 ];
@@ -100,13 +100,13 @@ function closeModal(){
 $('#closeModal').onclick=closeModal;
 function navButton(n,short=false){
  const b=btn('',()=>{if($('#modal').hasAttribute('open'))closeModal();go(n[0])},'navbtn');
- add(b,icon(n[1]),E('span','',short?n[0]:n[2]));
+ add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'课堂':n[0]):n[2]));
  if(n[0]===page)b.setAttribute('aria-current','page');
  return b;
 }
 function more(){
  const box=E('div','tools');
- add(box,E('h2','','更多工具'),...nav.slice(4).map(n=>navButton(n)));
+ add(box,E('h2','','更多工具'),...nav.slice(3).filter(n=>n[0]!=='公式').map(n=>navButton(n)));
  openModal(box);
 }
 function navigation(){
@@ -116,15 +116,15 @@ function navigation(){
  r.replaceChildren(...rail.slice(0,4),E('small','group','学习工具'),...rail.slice(4,8),E('small','group','个人资料'),...rail.slice(8));
  const extra=add(btn('',more,'navbtn'),icon('more'),E('span','','更多'));
  extra.setAttribute('aria-haspopup','dialog');
- if(nav.slice(4).some(n=>n[0]===page))extra.setAttribute('aria-current','page');
- t.replaceChildren(...nav.slice(0,4).map(n=>navButton(n,true)),extra);
+ if(nav.slice(3).filter(n=>n[0]!=='公式').some(n=>n[0]===page))extra.setAttribute('aria-current','page');
+ t.replaceChildren(...[nav[0],nav[1],nav[2],nav[5]].map(n=>navButton(n,true)),extra);
  const target=t.querySelector('[aria-current=page]');
  if(previous?.width&&target){
   const dx=previous.left-target.getBoundingClientRect().left;
   if(dx)animateIn(target,[{transform:'translateX('+dx+'px)',opacity:.4},{transform:'translateX(0)',opacity:1}],240);
  }
 }
-function matches(n,q){return fields.some(k=>n[k].toLowerCase().includes(q))}
+function matches(n,q){return fields.some(k=>n[k].toLowerCase().includes(q))||Boolean(guideOf(n)?.join(' ').toLowerCase().includes(q))}
 function openSearch(){
  const box=E('div','finder'),input=E('input'),list=E('div','results');
  input.type='search';input.placeholder='搜索专题、单词或公式';input.setAttribute('aria-label','搜索全部专题');
@@ -216,33 +216,13 @@ function launchTask(task){
  if(n)openLesson(n,id);else go('计划');
 }
 function home(){
- const count=tasks.filter(t=>taskDone(t[0])).length,next=tasks.find(t=>!taskDone(t[0]));
- const hero=E('section','hero glass'),copy=E('div','hero-copy');
- add(copy,add(E('div','eyebrow'),icon('calendar'),'今日计划',E('span','date',dateLabel())),
-  E('h2','',next?next[1]:'今日计划已完成'),E('p','',next?next[3]:'六项任务都已完成，可以再复习一下错题。'));
- const start=add(btn(next?(count?'继续学习':'开始学习'):'复习错题',()=>next?launchTask(next):go('错题'),'primary'),icon('arrow'));
- add(copy,add(E('div','hero-actions'),start,btn('查看计划',()=>go('计划'),'secondary')));
- const ring=E('div','ring');
- ring.style.setProperty('--p',count/tasks.length*100+'%');
- const number=add(E('div','number'),E('b','',String(count)),E('span','','/ '+tasks.length));
- add(ring,add(E('div','lens'),number,E('small','','今日完成')));
- const stats=add(E('div','stats'),stat('数学','高等数学'),stat('英语','专升本英语'),stat('错题','错题本'));
- const program=motion?motion.home(()=>go('公式')):add(btn('',()=>go('公式'),'formula-link glass'),icon('formula'),'高数公式手册 · 16 组公式与例题',icon('right'));
- const light=E('i','hero-light');light.setAttribute('aria-hidden','true');
- add(view,add(hero,light,copy,ring),stats,program,spotlight());
- if(motion){
-  hero.onpointermove=e=>{
-   if(motion.still()||e.pointerType==='touch')return;
-   const bounds=hero.getBoundingClientRect();
-   light.style.transform='translate('+ (e.clientX-bounds.left) +'px,'+(e.clientY-bounds.top)+'px)';
-  };
- }
-
+ const card=motion?motion.home(()=>go('公式')):btn('进入公式手册',()=>go('公式'),'primary');
+ add(view,card);
 }
 function openLesson(n,taskId=null){
  const origin=selection?.origin||{page,query,scroll:window.scrollY,expanded:new Set(opened)};
  selection={id:n.id,origin,taskId};
- page=n.subject;query='';opened.clear();opened.add(n.id);
+ page=n.subject;query='';opened.clear();
  render();enterPage();window.scrollTo(0,0);$('#heading').focus({preventScroll:true});
 }
 function detail(){
@@ -266,12 +246,16 @@ function detail(){
 }
 function toggle(n,k){data[k]=data[k].includes(n.id)?data[k].filter(id=>id!==n.id):[...data[k],n.id];save();render()}
 const progress=new Map();
-function lesson(n,formulaOnly=false){
+function lesson(n){
  const box=E('article','lesson glass');add(box,E('div','label',n.subject+(data.done.includes(n.id)?' · 已掌握':'')),E('h3','',n.title));
- if(formulaOnly){add(box,E('p','copy',n.note));return box}
- const d=E('details');d.open=opened.has(n.id);d.addEventListener('toggle',()=>{if(d.open)opened.add(n.id);else opened.delete(n.id)});
+ const guide=guideOf(n);
+ if(guide){
+  add(box,E('h2','plain-title',guide[0]),E('p','plain-example',guide[1]));
+ }
+
+ const d=E('details','reference');d.open=opened.has(n.id);d.addEventListener('toggle',()=>{if(d.open)opened.add(n.id);else opened.delete(n.id)});
  const sol=E('details');sol.open=opened.has(n.id+':a');sol.addEventListener('toggle',()=>{if(sol.open)opened.add(n.id+':a');else opened.delete(n.id+':a')});
- add(sol,E('summary','','查看逐步解析、易错点及同类练习'));
+ add(sol,E('summary','','看分步解答'));
  const lines=n.a.split(/\r?\n/).filter(v=>v.trim());
  const answer=E('div','steps');
  add(sol,answer);
@@ -299,16 +283,82 @@ function lesson(n,formulaOnly=false){
   }
   show(count);
  }
- add(d,E('summary','','知识讲解与适用条件'),E('p','copy',n.note),E('div','question',n.q),sol);
+ add(d,E('summary','','看完整笔记和使用条件'),E('p','copy',n.note));
+ add(box,E('div','question',n.q));
+ if(guide)add(box,add(E('details','hint'),E('summary','','不知道怎么开始？'),E('p','',guide[2])));
+ add(box,sol);
+
  const visual={s0:1,s1:3,s6:3,s8:2,s15:3,s17:2,v4derivativeShift:2};
- if(Object.hasOwn(visual,n.id))demoLink(d,visual[n.id]);
+ if(guide&&Object.hasOwn(visual,n.id))demoLink(box,visual[n.id]);
  const actions=E('div','actions');add(actions,btn(data.done.includes(n.id)?'取消掌握':'标为已掌握',()=>toggle(n,'done'),data.done.includes(n.id)?'':'primary'),btn(data.wrong.includes(n.id)?'移出错题':'加入错题',()=>toggle(n,'wrong')),btn('编辑本地笔记',()=>edit(n)));
  add(box,d,actions);return box;
 }
-function list(ns,formula=false){const input=E('input');input.type='search';input.placeholder='搜索标题、公式、单词…';input.setAttribute('aria-label','搜索学习内容');input.value=query;const bar=add(E('div','search'),input);const list=E('div','stack');function fill(){list.replaceChildren();const q=query.trim().toLowerCase(),matches=ns.filter(n=>fields.some(k=>n[k].toLowerCase().includes(q)));if(!matches.length)add(list,E('div','empty glass',page==='错题'&&!q?'还没有收藏的错题。在数学或英语专题里点“加入错题”，就能在这里复习。':'没有匹配的资料。'));else add(list,...matches.map(n=>lesson(n,formula)));}
- input.oninput=()=>{query=input.value;fill()};add(view,bar,list);fill();}
+const cursor=new Map();
+const originals=new Map(seed.map(n=>[n.id,n]));
+function guideOf(n){
+ const original=originals.get(n.id);
+ return original&&sig(n)===sig(original)?window.StudyGuides?.[n.id]:null;
+}
+function schoolWords(){
+ const body=E('div','vocab-help');
+ add(body,E('h2','','这些符号怎么读？'));
+ const items=[
+  ['x 和 y','x 是你填进去的数，y 是算出来的数。比如 y = x + 1，填 3 得 4。'],
+  ['f(x)　读作 f 在 x 处的值','f 是一条计算规则。若 f(x) = x²，把 3 放进去，f(3) 就是 9。'],
+  ['2x 和 x²','2x 是两个 x 相加，x² 是两个 x 相乘。x = 3 时，前者等于 6，后者等于 9。'],
+  ['√ 和 | |','√9 问哪个非负数自乘得 9，答案为 3。|−3| 问 −3 离 0 多远，也是 3。'],
+  ['→、≈、≠','→ 表示靠近，≈ 表示大约等于，≠ 表示不相等。π ≈ 3.14。'],
+  ['lim　极限','x 一直靠近 2，x + 1 就一直靠近 3。这里要找的目标是 3。'],
+  ['h 和 Δx','都可以表示 x 变化了多少。从 3 到 3.1，变化量就是 0.1。'],
+  ['f′(x)、y′ 和 dy/dx','都可以表示导数。想象骑车时看速度表，读数告诉你此刻路程增加得有多快。再求一次导数，就用两个小撇号。'],
+  ['sin、cos 和 tan','读作正弦、余弦和正切。在半径为 1 的圆上，从正右方逆时针转，点的高度是正弦，横坐标是余弦。正切是正弦除以余弦，余弦不能为 0。'],
+  ['e 和 ln','e 是一个固定的数，约为 2.718。ln 是以 e 为底的对数。ln e 等于 1，因为 e 的 1 次方就是 e。'],
+  ['∫ 和 dx','∫ 读作积分。可以想成把很多极细的小条加起来。dx 说明沿着 x 这个方向切。'],
+  ['什么时候能用这个式子？','这叫定义域。比如 1/x 的分母不能是 0，所以 x 可以取除 0 外的实数。']
+ ];
+ for(const [title,note] of items)add(body,add(E('details'),E('summary','',title),E('p','',note)));
+ openModal(body);
+}
+function deck(parent,key,items,renderItem,emptyText,unit='题'){
+ parent.replaceChildren();
+ if(!items.length){add(parent,E('p','empty',emptyText));return}
+ let index=Math.min(cursor.get(key)||0,items.length-1);
+ const intro=E('div','deck-top'),select=E('select','deck-select'),body=E('div','deck-body');
+ select.setAttribute('aria-label','选择学习内容');
+ for(const [i,item] of items.entries()){
+  const opt=E('option','',(i+1)+' / '+items.length+'　'+item.name);opt.value=i;add(select,opt);
+ }
+ const prev=btn('上一'+unit,()=>load(index-1,true),'previous-class');
+ const next=btn('下一'+unit+' →',()=>load(index+1,true),'primary next-class');
+ const navigation=add(E('div','class-navigation'),prev,next);
+ add(intro,select);
+ if(page==='数学'||page==='公式'||page==='专项')add(intro,btn('符号怎么读',schoolWords,'symbol-help'));
+ else if(page==='英语')add(intro,btn('背单词',()=>go('单词'),'symbol-help'));
+ function load(i,focus){
+  if(i<0||i>=items.length)return;
+  index=i;cursor.set(key,i);select.value=String(i);
+  prev.disabled=i===0;next.disabled=i===items.length-1;
+  body.replaceChildren(renderItem(items[i].obj));
+  if(focus){window.scrollTo(0,0);select.focus({preventScroll:true});enterPage()}
+ }
+ select.onchange=()=>load(+select.value,true);
+ add(parent,intro,body,navigation);
+ load(index,false);
+}
+function list(ns){
+ const input=E('input');
+ input.type='search';input.placeholder='搜题目、公式或单词';input.setAttribute('aria-label','搜索学习内容');input.value=query;
+ const list=E('div','reader');
+ function fill(){
+  const q=query.trim().toLowerCase();
+  const hits=ns.filter(n=>matches(n,q)).map(n=>({name:n.title,obj:n}));
+  deck(list,page,hits,n=>lesson(n),page==='错题'&&!q?'还没有收藏的错题。点题目下方的“加入错题”，以后就可以在这里复习。':'没找到相关题目，试试更短的词。');
+ }
+ input.oninput=()=>{query=input.value;cursor.delete(page);fill()};
+ add(view,add(E('div','search'),input),list);fill();
+}
 function words(){const entries=[['work','工作（通常不可数）；作品（可数）','I have much work to do.'],['loan','贷款；借出','She took out a loan.'],['borrow','借入','I borrowed a book from her.'],['lend','借出','He lent a pen to me.'],['journal','期刊；日记','She keeps a journal.'],['study','学习；研究','He studies English every day.'],['timely','及时的（形容词）','Thank you for your timely help.'],['in time','及时，来得及','We arrived in time to catch the train.'],['on time','准时','The train left on time.'],['whether','是否','I wonder whether she will come.']];
- const grid=E('div','grid');for(const [w,m,ex] of entries){const c=E('div','word glass'),hidden=E('div');hidden.hidden=true;add(hidden,E('div','meaning',m),E('p','copy',ex));const reveal=btn('翻开释义',()=>{hidden.hidden=!hidden.hidden;reveal.textContent=hidden.hidden?'翻开释义':'隐藏释义';if(!hidden.hidden)animateIn(hidden,[{transform:'perspective(360px) rotateX(-32deg)',opacity:.15},{transform:'perspective(360px) rotateX(0deg)',opacity:1}])});const learned=btn(data.words[w]?'取消已记':'已记住',()=>{data.words={...data.words,[w]:!data.words[w]};save();learned.textContent=data.words[w]?'取消已记':'已记住'});add(c,E('h3','',w),hidden,add(E('div','actions'),reveal,learned));add(grid,c)}add(view,grid)}
+ const grid=E('div','reader');deck(grid,'单词',entries.map(x=>({name:x[0],obj:x})),([w,m,ex])=>{const c=E('div','word glass'),hidden=E('div');hidden.hidden=true;add(hidden,E('div','meaning',m),E('p','copy',ex),E('p','muted',['我有很多工作要做。','她贷了一笔款。','我从她那里借来一本书。','他借给我一支笔。','她有写日记的习惯。','他每天学英语。','谢谢你及时帮忙。','我们来得及赶上火车。','火车准点开走了。','我想知道她会不会来。'][entries.findIndex(v=>v[0]===w)]));const reveal=btn('翻开释义',()=>{hidden.hidden=!hidden.hidden;reveal.textContent=hidden.hidden?'翻开释义':'隐藏释义';if(!hidden.hidden)animateIn(hidden,[{transform:'perspective(360px) rotateX(-32deg)',opacity:.15},{transform:'perspective(360px) rotateX(0deg)',opacity:1}])});const learned=btn(data.words[w]?'取消已记':'已记住',()=>{data.words={...data.words,[w]:!data.words[w]};save();learned.textContent=data.words[w]?'取消已记':'已记住'});add(c,E('h3','',w),hidden,add(E('div','actions'),reveal,learned));return c},'没有单词','词');add(view,grid)}
 function plan(){
  const p=E('div','panel glass'),totals=E('h2');
  const meter=E('div','plan-progress'),fill=E('i');
@@ -327,7 +377,7 @@ function plan(){
   c.onchange=()=>{setTask(id,c.checked);update();if(c.checked)animateIn(c,[{transform:'scale(.8)'},{transform:'scale(1.22)'},{transform:'scale(1)'}])};
   add(p,add(row,c,label,btn('打开',()=>launchTask(task))));
  }
- add(view,p);
+ add(view,p,add(E('div','stats'),stat('数学','高等数学'),stat('英语','专升本英语'),stat('错题','错题本')),spotlight());
 }
 function inputField(parent,title,value='',multiline=false){const label=E('label','',title),el=E(multiline?'textarea':'input');el.value=value;el.setAttribute('aria-label',title);add(parent,label,el);return el}
 function edit(n){const form=E('div','stack');add(form,E('h2','','编辑本地学习笔记'));const title=inputField(form,'专题名称',n.title),note=inputField(form,'知识讲解',n.note,true),q=inputField(form,'练习题',n.q,true),a=inputField(form,'解析',n.a,true);add(form,btn('保存本地修改',()=>{progress.delete(n.id);const next={...n,title:title.value.trim(),note:note.value,q:q.value,a:a.value};if(!validNote(next)){say('笔记格式不正确。');return}data.notes=data.notes.map(x=>x.id===n.id?next:x);save();$('#closeModal').click();render()},'primary'));openModal(form)}
@@ -375,8 +425,8 @@ function handbook(){
   }
   if(!/[\[√^]/.test(s))return E('span','',s);const m=node('math');m.setAttribute('aria-label',s);return add(m,row(s));
  };
- const search=E('input');search.type='search';search.placeholder='搜公式、题型或知识点';search.value=query;
- const bar=E('div','actions'),out=E('div','stack'),info=E('p','muted');
+ const search=E('input');search.type='search';search.setAttribute('aria-label','搜索公式课');search.placeholder='搜公式、题型或知识点';search.value=query;
+ const bar=E('div','book-categories'),out=E('div','reader'),info=E('p','muted');
  let cat='全部';
  const lessons=[
  ['把根号变成能约掉的东西','√9 读作根号九，表示平方等于 9 的非负数，所以等于 3。共轭式就是把两项中间的加减号换一下。','先算 (5−2)(5+2)。展开是 25+10−10−4，中间两项抵消，只剩 25−4。|把 5 换成 √(1+x)，把 2 换成 1。相乘后得到 (1+x)−1，刚好只剩 x。|为什么上下都要乘？只乘分子会改变数值。上下同乘，相当于乘了一个 1。','化简 1/(√3+1)，分子分母应该同乘什么？','√3−1','√3+1','前者能让分母变成 3−1=2，结果是 (√3−1)/2。后者会留下 2√3。'],
@@ -437,7 +487,8 @@ function handbook(){
   add(d,...solution,tip,add(controls,nextStep,showAll,counter));reveal(1);
   add(box,E('small','label',c+' · 第 '+(idx+1)+' 课'),E('h3','',title),E('p','label',goal),E('p','',meaning));
   demoLink(box,({2:4,3:1,4:1,5:2,6:3,7:4,10:3,11:3,15:5})[idx]);
-  walk.split('|').forEach((part,i)=>add(box,add(E('p'),E('b','label','第 '+(i+1)+' 步　'),part)));
+  const path=add(E('details','walk'),E('summary','','带我从头算一遍'));
+  walk.split('|').forEach((part,i)=>add(path,add(E('p'),E('b','label','第 '+(i+1)+' 步　'),part)));
   const test=E('div','question'),opts=E('div','actions'),reply=E('p');
   reply.setAttribute('role','status');
   const correct=[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1][idx];
@@ -449,33 +500,31 @@ function handbook(){
    reply.textContent=(i===correct?'答对了。':'再看一下，答案是 '+[a,b][correct]+'。')+why;
   })));
   add(test,E('b','','自己试一题'),E('p','',quiz),opts,reply);
-  d.open=true;
-  return add(box,E('b','','公式速查'),panel,E('p','','使用条件　'+cond),d,test);
+  const lookup=add(E('details','math-lookup'),E('summary','','查公式和适用条件'),panel,E('p','',cond));
+  return add(box,test,path,lookup,d);
  };
  function fill(){
   const q=query.trim().toLowerCase();
   const hits=groups.filter((g,i)=>(cat==='全部'||g[0]===cat)&&[...g,...lessons[i]].join(' ').toLowerCase().includes(q));
-  info.textContent=hits.length+' 组公式 · 点击下一步查看解法';
+  info.textContent=hits.length+' 组公式';
   for(const b of bar.children)b.className=b.textContent===cat?'primary':'';
-  out.replaceChildren();if(!q&&(cat==='全部'||cat==='基础'))add(out,basics());add(out,...hits.map(card));
-  if(cat==='全部'){
-   const ns=data.notes.filter(n=>n.subject==='数学'&&matches(n,q));
-   if(ns.length)add(out,E('h2','','高数笔记'),...ns.map(n=>lesson(n,true)));
-  }
+  const entries=hits.map(g=>({name:g[1],obj:g}));
+  if(!q&&(cat==='全部'||cat==='基础'))entries.unshift({name:'从零认识 x',obj:null});
+  deck(out,'公式',entries,g=>g?card(g):basics(),'没有匹配的公式，试试其他分类。','课');
  }
- for(const c of ['全部',...new Set(groups.map(g=>g[0]))])add(bar,btn(c,()=>{cat=c;fill()}));
- search.oninput=()=>{query=search.value;fill()};
- add(view,add(E('div','panel glass'),search,bar,info),out);fill();
+ for(const c of ['全部',...new Set(groups.map(g=>g[0]))])add(bar,btn(c,()=>{cat=c;cursor.delete('公式');fill()}));
+ search.oninput=()=>{query=search.value;cursor.delete('公式');fill()};
+ add(view,add(E('div','book-top'),search,bar),out);fill();
 }
 
-function render(){motion?.dispose();if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+function render(){motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
 const system=matchMedia('(prefers-color-scheme: dark)');
 function setTheme(){
  const dark=document.documentElement.dataset.theme==='dark';
  const label=dark?'切换到浅色模式':'切换到深色模式';
  $('#theme').setAttribute('aria-label',label);$('#theme').title=label;
  $('#theme').replaceChildren(icon(dark?'sun':'moon'));
- $('meta[name="theme-color"]').content=dark?'#0e1933':'#dcecff';
+ $('meta[name="theme-color"]').content=dark?'#111317':'#f7f8fb';
 }
 $('#theme').onclick=()=>{
  const v=$('#theme').querySelector('.moon')?'dark':'light';
