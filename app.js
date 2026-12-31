@@ -46,12 +46,40 @@ function home(){
  add(view,section('优先突破'));const quick=E('div','stack');for(const id of ['s8','histPiecewise01','histClauseChoice01']){const n=data.notes.find(n=>n.id===id);if(n)add(quick,lesson(n));}add(view,quick,section('学习空间'),add(E('div','grid'),...nav.slice(1).map(tile)));
 }
 function toggle(n,k){data[k]=data[k].includes(n.id)?data[k].filter(id=>id!==n.id):[...data[k],n.id];save();render()}
+const progress=new Map();
 function lesson(n,formulaOnly=false){
  const box=E('article','lesson glass');add(box,E('div','label',n.subject+(data.done.includes(n.id)?' · 已掌握':'')),E('h3','',n.title));
  if(formulaOnly){add(box,E('p','copy',n.note));return box}
  const d=E('details');d.open=opened.has(n.id);d.addEventListener('toggle',()=>{if(d.open)opened.add(n.id);else opened.delete(n.id)});
  const sol=E('details');sol.open=opened.has(n.id+':a');sol.addEventListener('toggle',()=>{if(sol.open)opened.add(n.id+':a');else opened.delete(n.id+':a')});
- add(sol,E('summary','','查看逐步解析、易错点及同类练习'),E('p','copy',n.a));
+ add(sol,E('summary','','查看逐步解析、易错点及同类练习'));
+ const lines=n.a.split(/\r?\n/).filter(v=>v.trim());
+ const answer=E('div');
+ add(sol,answer);
+ if(lines.length<2)add(answer,E('p','copy',n.a));
+ else {
+  let count=Math.min(lines.length,progress.get(n.id)||1);
+  const status=E('small'), controls=E('div','actions');
+  status.setAttribute('aria-live','polite');
+  const next=btn('',()=>show(count===lines.length?1:count+1),'primary');
+  const all=btn('看全部',()=>show(lines.length));
+  add(sol,status,add(controls,next,all));
+  function show(k){
+   if(k<count)answer.replaceChildren();
+   count=k;
+   progress.set(n.id,k);
+   while(answer.childElementCount<k){
+    const row=E('p','copy',lines[answer.childElementCount]);
+    add(answer,row);
+    if(sol.open&&k<lines.length&&row.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+     row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200});
+   }
+   status.textContent='已展开 '+k+' / '+lines.length+' 段';
+   next.textContent=k===lines.length?'从头复习':'下一步';
+   all.style.display=k===lines.length?'none':'';
+  }
+  show(count);
+ }
  add(d,E('summary','','知识讲解与适用条件'),E('p','copy',n.note),E('div','question',n.q),sol);
  const actions=E('div','actions');add(actions,btn(data.done.includes(n.id)?'取消掌握':'标为已掌握',()=>toggle(n,'done'),data.done.includes(n.id)?'':'primary'),btn(data.wrong.includes(n.id)?'移出错题':'加入错题',()=>toggle(n,'wrong')),btn('编辑本地笔记',()=>edit(n)));
  add(box,d,actions);return box;
@@ -65,7 +93,7 @@ function plan(){const d=today(),tasks=[['m1','高数：复习导数公式与复�
  const st=record(data.daily[d])?data.daily[d]:{};
  for(const [id,title,topic] of tasks){const row=E('div','checkrow'),c=E('input');c.type='checkbox';c.id='plan-'+id;c.checked=st[id]===true;const label=E('label','',title);label.htmlFor=c.id;c.onchange=()=>{data.daily={...data.daily,[d]:{...(record(data.daily[d])?data.daily[d]:{}),[id]:c.checked}};save()};add(row,c,label);if(topic)add(row,btn('学习',()=>{go(data.notes.find(n=>n.id===topic)?.subject||'数学');const inp=view.querySelector('input[type=search]');if(inp){inp.value=data.notes.find(n=>n.id===topic)?.title||'';inp.dispatchEvent(new Event('input'))}}));else add(row,btn('打开',()=>go(id==='e2'?'单词':'错题')));add(p,row)}add(view,p);}
 function inputField(parent,title,value='',multiline=false){const label=E('label','',title),el=E(multiline?'textarea':'input');el.value=value;el.setAttribute('aria-label',title);add(parent,label,el);return el}
-function edit(n){const form=E('div','stack');add(form,E('h2','','编辑本地学习笔记'));const title=inputField(form,'专题名称',n.title),note=inputField(form,'知识讲解',n.note,true),q=inputField(form,'练习题',n.q,true),a=inputField(form,'解析',n.a,true);add(form,btn('保存本地修改',()=>{const next={...n,title:title.value.trim(),note:note.value,q:q.value,a:a.value};if(!validNote(next)){say('笔记格式不正确。');return}data.notes=data.notes.map(x=>x.id===n.id?next:x);save();$('#closeModal').click();render()},'primary'));openModal(form)}
+function edit(n){const form=E('div','stack');add(form,E('h2','','编辑本地学习笔记'));const title=inputField(form,'专题名称',n.title),note=inputField(form,'知识讲解',n.note,true),q=inputField(form,'练习题',n.q,true),a=inputField(form,'解析',n.a,true);add(form,btn('保存本地修改',()=>{progress.delete(n.id);const next={...n,title:title.value.trim(),note:note.value,q:q.value,a:a.value};if(!validNote(next)){say('笔记格式不正确。');return}data.notes=data.notes.map(x=>x.id===n.id?next:x);save();$('#closeModal').click();render()},'primary'));openModal(form)}
 function capture(){const p=E('div','panel glass');add(p,E('h2','','手动录题'),E('p','muted','图片仅在当前设备预览，不上传。尚未连接 AI 自动识题；请手动填写题目和解析。'));const file=E('input','file');file.type='file';file.accept='image/*';file.setAttribute('aria-label','选择题目图片');const img=E('img','preview');img.alt='题目图片预览';img.hidden=true;file.onchange=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;img.hidden=true;img.removeAttribute('src');const f=file.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>15*1024*1024){say('请选择15MB以内的图片');file.value='';return}previewUrl=URL.createObjectURL(f);img.src=previewUrl;img.hidden=false};const select=E('select');select.setAttribute('aria-label','学科');for(const s of ['数学','英语']){const o=E('option','',s);o.value=s;add(select,o)}add(p,file,img,E('label','','学科'),select);
  const title=inputField(p,'专题名称'),note=inputField(p,'知识点与使用条件','',true),q=inputField(p,'题目文字','',true),a=inputField(p,'详细解析','',true);
  add(p,btn('保存新题',()=>{const n={id:'local-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),subject:select.value,title:title.value.trim(),note:note.value,q:q.value,a:a.value};if(!validNote(n)||!n.q.trim()){say('请填写标题和题目。');return}data.notes.push(n);save();go(n.subject)},'primary'));add(view,p);}
