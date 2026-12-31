@@ -271,6 +271,22 @@ window.STUDY_DATA = {
       "note": "一般过去时描述已结束的过去事件，常搭配yesterday、last week。现在完成时have/has+过去分词，表示过去事件与现在有关或状态延续至今。since/for结合语境判断，for并不必然用完成时。",
       "q": "【原创练习】She ___ (live) here since 2020, but she ___ (move) to this flat last month.",
       "a": "① since 2020且仍住此地，has lived。\n② last month为明确已结束的过去时间，moved。\n③ 她从2020年就住在这里，但上个月才搬到这套公寓。\n易错：两个空依据各自时间线判断。\n同类练习：I ___ (finish) the report yesterday. I ___ (already/send) it to my teacher. 答案finished；have already sent。"
+    },
+    {
+      "id": "mathConjugate01",
+      "subject": "数学",
+      "title": "根式有理化：怎么找共轭式",
+      "note": "先看分母。两项之间是“＋”，就把它换成“－”，两项本身都不动。比如 √(1+x)+1 的共轭式是 √(1+x)−1。\n为什么有用？因为 (a+b)(a−b)=a²−b²，两个交叉项正好抵消。分子分母必须同时乘同一个非零式，分式的值才不变。",
+      "q": "【原创练习】化简 x/(√(1+x)−1)，并写出原式的定义域。",
+      "a": "① 先检查根号。1+x≥0，所以 x≥−1。分母不能为 0，还要去掉 x=0。\n② 分母有减号，选加号。√(1+x)+1 至少为 1，可以放心地上下同乘。\n③ 分母变为 (√(1+x))²−1²=(1+x)−1=x，分子变为 x(√(1+x)+1)。\n④ 由第一步知道 x≠0，约掉 x，得到 √(1+x)+1。定义域为 [−1,0)∪(0,+∞)。\n易错：结果在 0 处能算出 2，原式却没有定义。化简不能把 0 补回去。\n同类练习：化简 (√(x+4)−2)/x。提示：这次给分子配共轭式。\n答案：1/(√(x+4)+2)，其中 x≥−4 且 x≠0。"
+    },
+    {
+      "id": "enOnlyWhen01",
+      "subject": "英语",
+      "title": "Only when 放在句首，哪一部分倒装",
+      "note": "Only when 表示“只有当……时”。把这个限制条件放在句首，后面的主句要部分倒装，也就是把助动词、情态动词或 be 动词提到主语前。when 引导的时间从句仍按正常语序写。\n没有现成的助动词，就按时态补 do、does 或 did，后面的实义动词用原形。",
+      "q": "【原创练习】把 Only when 移到句首，意思不变。\nI understood the rule only when I tried it myself.\nOnly when I tried it myself ____ the rule.\nA. I understood　 B. did I understand\nC. did I understood　 D. I did understand",
+      "a": "① 找条件。when I tried it myself 是“当我亲自试过时”，这部分语序保持不变。\n② 找主句。I understood the rule 是“我理解了这条规则”。倒装发生在这里。\n③ 看时态。understood 是过去式，借助 did 表示过去，再把 understood 还原为 understand。\n④ 选 B。Only when I tried it myself did I understand the rule. 我亲自试过之后才明白这条规则。\n易错：C 把过去时标了两次。看见 did，先检查后面的动词有没有还原。\n同类练习：Only when the light turns green ____ cross the road.（we can / can we）\n答案：can we。已有情态动词 can，直接把它移到 we 前。"
     }
   ]
 };
