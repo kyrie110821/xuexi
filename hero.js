@@ -6,7 +6,31 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
  const row=(...x)=>add(E('div','hrline'),...x),box=()=>E('section','hrbox'),p=t=>E('p','',t),h=t=>E('h2','',t),sm=t=>E('small','',t);
  const fold=(title,...x)=>add(E('details'),E('summary','',title),...x);
  const root=E('div','hr'),nav=E('nav','hrnav'),main=E('div','hrmain'),stats=E('aside','hrstats');
- add(view,add(root,nav,main,stats));
+ const dock=E('nav','hrdock'),sheet=E('dialog','hrsheet');
+ dock.setAttribute('aria-label','课堂快捷导航');sheet.setAttribute('aria-label','全部课程');
+ add(view,add(root,nav,main,stats,dock,sheet));
+ function shade(){
+  document.body.dataset.frost=db.night?'night':'day';
+  document.querySelector('meta[name="theme-color"]').content=db.night?'#101b35':'#deefff'
+ }
+ shade();
+ function shortcuts(){
+  const open=()=>{
+   const choices=E('div','hrchoices');
+   for(const b of nav.querySelectorAll('button')){
+    const copy=b.cloneNode(true);
+    copy.onclick=()=>{sheet.close();b.click()};choices.append(copy)
+   }
+   sheet.replaceChildren(row(h('全部课程'),btn('完成',()=>sheet.close())),choices);
+   sheet.showModal()
+  };
+  const tabs=[['今天','home',()=>select(labels[0])],['课程','stack',open],['视频','play',()=>go('视频')],['错题','bookmark',()=>select('错题本')],['进度','chart',()=>select('学习报告')]];
+  const active=mode===labels[0]?0:mode==='错题本'?3:mode==='学习报告'?4:1;
+  dock.style.setProperty('--pos',active);
+  dock.replaceChildren(...tabs.map(([name,symbol,fn],j)=>{
+   const b=button(name,symbol,fn);if(j===active)b.setAttribute('aria-current','page');return b
+  }))
+ }
  const labels=['今日闯关','语法','阅读','完形','翻译','写作','简答','七选五','选词','随机练习','限时模拟','错题本','收藏夹','学习报告','拍照学习'];
  let mode=labels.includes(db.mode)?db.mode:labels[0],timer,stream,run=0;
  const daily=()=>days[today()]??={ids:[],seconds:0};
@@ -16,7 +40,7 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
  const stop=()=>{run++;clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;window.speechSynthesis?.cancel()};
  let last=Date.now();
  const pulse=setInterval(()=>{const now=Date.now();if(!document.hidden&&now-last<16000){daily().seconds+=Math.round((now-last)/1000);save()}last=now},10000);
- window.disposeHero=()=>{stop();clearInterval(pulse)};
+ window.disposeHero=()=>{stop();clearInterval(pulse);delete document.body.dataset.frost;document.querySelector('meta[name="theme-color"]').content=document.documentElement.dataset.theme==='dark'?'#111827':'#deefff'};
  function speak(text,el,rate=.86){
   if(!window.speechSynthesis){el.textContent='设备缺少语音，请安装英文语音包';return}
   const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;
@@ -63,8 +87,14 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
  }
  function jump(i){pos[mode]=i;save();render();main.querySelector('.hrq')?.scrollIntoView?.({block:'start'})}
  function render(){
-  stop();links();nav.querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});report();main.replaceChildren();
-  const head=add(E('div','hrhero'),sm('HERO LINGO    /    TRAINING'),E('h2','',mode),E('span','',mode===labels[0]?'Daily challenge · 每日五题':'浙江专升本 · 原创练习'));
+  stop();links();shortcuts();report();main.replaceChildren();
+  const theme=btn('',()=>{db.night=!db.night;save();shade();paintTheme()},'hrtheme');
+  function paintTheme(){theme.replaceChildren(icon(db.night?'sun':'moon'));theme.setAttribute('aria-label',db.night?'切换浅色':'切换深色')}
+  paintTheme();
+  const ring=btn(String(daily().ids.length),()=>select('学习报告'),'hrring');
+  ring.style.setProperty('--done',Math.min(100,daily().ids.length*20)+'%');
+  ring.setAttribute('aria-label','今日完成 '+daily().ids.length+' 题，查看学习报告');
+  const head=add(E('div','hrhero'),E('i','hravatar'),add(E('div','hrheading'),sm('HeroLingo'),E('h2','',mode)),ring,theme);
   main.append(head);
   if(mode==='学习报告'){
    const s=box();main.append(s);add(s,h('能力分析'),p('按每题最近一次提交计算。简答、翻译与写作单独自评。'));
@@ -92,10 +122,10 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
    const obj=a.filter(x=>x.options);add(card,E('b','','客观题答对 '+obj.filter(x=>ans[x.id]?.ok).length+' / '+obj.length+' · 其余请自评'),btn('重新模拟',()=>{if(confirm('开始新一轮会清除上次模考答卷，继续吗？')){delete db.exam;jump(0)}}))
   }else{tick();timer=setInterval(tick,1000)}
   const n=a.filter(x=>mode==='今日闯关'?daily().ids.includes(x.id):ans[x.id]).length;
-  add(card,row(E('b','hrtag','第 '+(i+1)+' / '+a.length+' 题'),sm('完成 '+n+(exam?'':' · '+pct(a))),...(exam&&test.over?[]:[clock])),bar(n,a.length));
+  add(card,row(E('b','hrtag','第 '+(i+1)+' / '+a.length+' 题'),sm('已做 '+n+(exam||pct(a)==='—'?'':' · '+pct(a))),...(exam&&test.over?[]:[clock])),bar(n,a.length));
   const sel=E('select');sel.setAttribute('aria-label','跳转题目');
   a.forEach((x,j)=>{let o=E('option','',(ans[x.id]?'✓ ':'')+(j+1)+'　'+(x.title||x.group)+' · '+x.topic);o.value=String(j);sel.append(o)});sel.value=String(i);sel.onchange=()=>jump(+sel.value);
-  const fav=btn(star[id]?'★ 已收藏':'☆ 收藏',()=>{star[id]=!star[id];save();render()});add(card,row(sel,fav));
+  const fav=btn('',()=>{star[id]=!star[id];save();render()},'hrfav');fav.append(icon('bookmark'));fav.setAttribute('aria-label',star[id]?'取消收藏':'收藏');fav.setAttribute('aria-pressed',String(!!star[id]));add(card,row(sel,fav));
   let evidence;
   if(q.paras||q.body){
    const article=E('article');article.append(h(q.title));
