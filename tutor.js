@@ -21,12 +21,22 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
   const hero=E('section','glass tutor-hero');const group=E('div','t-subject');
   for(const s of ['全部','数学','英语']){let b=btn(s,()=>{subject=s;db.subject=s;save();choose()});b.setAttribute('aria-pressed',String(s===subject));group.append(b)}
   const advice=isDue(l)?'到复习时间了':get(l).lastWrong?'根据上次的错误，先补这一课':get(l).tried?'从上次进度继续':'先做一个小诊断，老师按结果调整';
-  add(box,add(hero,group,E('small','','为你推荐'),E('h2','',l.topic),E('p','',advice),btn('进入课堂  →',()=>lesson(l,isDue(l)||!get(l).tried?'diagnose':'board'),'primary'),add(E('div','t-progress'),E('span','','已掌握 '+complete+' / '+ls.length),E('span','',ls.filter(isDue).length+' 项待复习'))));
+  const dial=E('div','hud-dial'),dialFace=E('div','hud-dial-face'),pct=Math.round(100*complete/ls.length);
+  dial.style.setProperty('--completion',pct+'%');dial.setAttribute('aria-label','掌握进度 '+complete+' / '+ls.length);
+  add(dial,add(dialFace,E('b','',pct+'%'),E('small','','掌握进度')));
+  const copy=add(E('div','t-hero-copy'),E('small','hud-kicker','为你推荐 · '+l.subject),E('h2','',l.topic),E('p','',advice),btn('进入课堂  →',()=>lesson(l,isDue(l)||!get(l).tried?'diagnose':'board'),'primary'));
+  const due=ls.filter(isDue).length,weak=ls.filter(l=>get(l).lastWrong&&!master(l)).length;
+  const metrics=E('div','hud-metrics');
+  for(const [n,title] of [[complete+' / '+ls.length,'已掌握'],[String(due),'到期复习'],[String(weak),'需要巩固']])add(metrics,add(E('div','hud-metric'),E('b','',n),E('small','',title)));
+  add(box,add(hero,group,add(E('div','t-hero-body'),copy,dial),metrics));
   const meter=E('progress');meter.max=ls.length;meter.value=complete;meter.setAttribute('aria-label','掌握进度');hero.append(meter);
   const section=E('section','t-list');section.append(E('h2','','自由选择知识点'));
   for(const item of ls){
    const b=btn('',()=>lesson(item,master(item)?'diagnose':get(item).tried?'board':'diagnose'),'glass t-item');
-   add(section,add(b,add(E('div'),E('small','',item.subject+' · '+(item.level===1?'基础':'进阶')),E('b','',item.topic)),E('span','',rank(item)+'  ›')));
+   b.dataset.subject=item.subject;
+   b.dataset.status=isDue(item)?'due':master(item)?'mastered':get(item).lastWrong?'weak':'pending';
+   const glyph=E('span','hud-subject-icon',item.subject==='数学'?'∑':'Aa');glyph.setAttribute('aria-hidden','true');
+   add(section,add(b,glyph,add(E('div','t-topic-copy'),E('small','',item.subject+' · '+(item.level===1?'基础':'进阶')),E('b','',item.topic)),E('span','hud-state',rank(item)+'  ›')));
   }
   add(box,section,add(E('div','t-links'),btn('升本英语 · 阅读与漫游',()=>go('首页')),btn('原数学动画',()=>go('动画')),btn('公式手册',()=>go('公式'))));
  }
@@ -50,7 +60,8 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
     try{const synth=window.speechSynthesis;synth.cancel();const u=new SpeechSynthesisUtterance(l.steps[step].join('。'));u.lang='zh-CN';u.rate=.87;const v=synth.getVoices().find(x=>x.localService&&/^zh/.test(x.lang));if(v)u.voice=v;u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))voice.textContent='语音不可用 · 看板书'};synth.speak(u)}catch{voice.textContent='语音不可用 · 看板书'}
    }
    function draw(){
-    board.replaceChildren(E('small','',(step+1)+' / '+l.steps.length),E('h3','',l.steps[step][0]),E('p','',l.steps[step][1]));
+    const marks=E('div','hud-steps');marks.setAttribute('aria-hidden','true');for(let i=0;i<l.steps.length;i++){const dot=E('i');if(i<=step)dot.dataset.reached='true';marks.append(dot)}
+    board.replaceChildren(E('small','',(step+1)+' / '+l.steps.length),marks,E('h3','',l.steps[step][0]),E('p','',l.steps[step][1]));
     if(spoken)speak();
    }
    function advance(){clearTimeout(timer);if(step>=l.steps.length-1){playing=false;play.textContent='自动播放';return}timer=setTimeout(()=>{if(!root.isConnected)return;step++;draw();advance()},14000)}
