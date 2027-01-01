@@ -25,7 +25,7 @@ function normalize(d){
 try{raw=localStorage.getItem(key);if(raw!==null)data=normalize(JSON.parse(raw));}catch(e){if(raw!==null){blocked=true;say('旧数据读取异常：原始记录未覆盖。请到“资料管理”导出原始备份。')}else{storageError=true;say('当前浏览器无法读取本地存储，请及时导出备份。')}}
 function save(){if(blocked){say('旧资料尚未恢复；本次操作只在内存保存，请先导出原始备份。');return false;}try{localStorage.setItem(key,JSON.stringify(data));return true}catch(e){storageError=true;say('保存失败，请立即导出备份。');return false}}
 const nav=[
- ['首页','home','英语听练'],['数学','math','高等数学'],['英语','english','专升本英语'],
+ ['首页','home','英语漫游'],['数学','math','高等数学'],['英语','english','专升本英语'],
  ['错题','bookmark','错题复习'],['专项','target','专项突破'],['公式','formula','公式手册'],
  ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理'] ,['动画','target','数学动画']
 ];
@@ -100,7 +100,7 @@ function closeModal(){
 $('#closeModal').onclick=closeModal;
 function navButton(n,short=false){
  const b=btn('',()=>{if($('#modal').hasAttribute('open'))closeModal();go(n[0])},'navbtn');
- add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'听练':n[0]):n[2]));
+ add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'漫游':n[0]):n[2]));
  if(n[0]===page)b.setAttribute('aria-current','page');
  return b;
 }
