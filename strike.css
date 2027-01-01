@@ -18,7 +18,7 @@
 .t-imported details{min-width:0}
 .t-imported button{margin:6px 6px 0 0}
 .t-list .t-item{min-width:0}
-@media(max-width:570px){
+@media (max-width:570px){
  .video-grid{grid-template-columns:minmax(0,1fr);gap:12px}
  .video-grid .t-video{max-height:52dvh}
  .chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -111,22 +111,22 @@
 [data-interface=strike] .enwave i{background:var(--blue)}
 [data-interface=strike] .zintro{background:#152f39}
 [data-interface=strike] .lab{--plot:#0e1923;--curve:#6effda;--axis:#94aeb5;--grid:#bdefff22}
-@media(hover:hover){
+@media (hover:hover){
  [data-interface=strike] button:not(:disabled):hover{border-color:var(--blue);color:var(--blue);background:#223b48}
  [data-interface=strike] button.primary:hover{background:var(--ink);color:#121c25}
 }
-@media(prefers-reduced-motion:no-preference){
+@media (prefers-reduced-motion:no-preference){
  html[data-interface=strike]:not(.quiet) .t-hero-copy:before{animation:art-entry .6s cubic-bezier(.2,.7,.2,1)}
  html[data-interface=strike]:not(.quiet) .t-card{animation:card-entry .25s ease-out}
 }
 @keyframes art-entry{from{transform:scale(1.06) translateX(2%);opacity:.45}}
 @keyframes card-entry{from{transform:translateX(8px);opacity:.3}}
-@media(min-width:761px) and (max-width:1070px){
+@media (min-width:761px) and (max-width:1070px){
  [data-interface=strike] .layout{grid-template-columns:185px minmax(0,1fr);gap:18px;padding:16px}
  [data-interface=strike] .t-list{grid-template-columns:minmax(0,1fr)}
  [data-interface=strike] .brand{padding-inline:0;gap:6px}
 }
-@media(max-width:760px){
+@media (max-width:760px){
  [data-interface=strike] .layout{padding-inline:max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
  [data-interface=strike] header{padding-bottom:9px}
  [data-interface=strike] header h1{font-size:24px;white-space:nowrap}
@@ -150,7 +150,7 @@
  [data-interface=strike] .t-hero-copy .hud-kicker{font-size:12px}
  [data-interface=strike] :is(.hud-metric,.hud-dial){padding-block:10px}
 }
-@media(max-width:370px){
+@media (max-width:370px){
  [data-interface=strike] header h1{font-size:21px}
  [data-interface=strike] .t-hero-copy:before{background-position:40% center}
  [data-interface=strike] .t-hero-copy h2{font-size:25px}
@@ -158,8 +158,13 @@
  [data-interface=strike] .course-head{gap:4px}
  [data-interface=strike] .course-head h2{font-size:18px}
 }
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
  [data-interface=strike] .t-hero-copy:before,[data-interface=strike] .t-hero-copy:after{display:none}
  [data-interface=strike] .t-hero-copy :is(h2,p,small){padding:0}
  [data-interface=strike] .tabs{background:var(--paper)}
+}
+/* Fit two-digit ratios even with a persistent browser scrollbar. */
+@media (max-width:480px){
+ [data-interface=strike] :is(.hud-metric,.hud-dial) b{font-size:clamp(17px,5vw,21px);white-space:nowrap;word-spacing:-.28em}
+ [data-interface=strike] .t-hero-copy p{max-width:100%;text-wrap:balance}
 }
