@@ -25,9 +25,9 @@ function normalize(d){
 try{raw=localStorage.getItem(key);if(raw!==null)data=normalize(JSON.parse(raw));}catch(e){if(raw!==null){blocked=true;say('旧数据读取异常：原始记录未覆盖。请到“资料管理”导出原始备份。')}else{storageError=true;say('当前浏览器无法读取本地存储，请及时导出备份。')}}
 function save(){if(blocked){say('旧资料尚未恢复；本次操作只在内存保存，请先导出原始备份。');return false;}try{localStorage.setItem(key,JSON.stringify(data));return true}catch(e){storageError=true;say('保存失败，请立即导出备份。');return false}}
 const nav=[
- ['首页','home','互动课堂'],['数学','math','高等数学'],['英语','english','专升本英语'],
+ ['首页','home','英语听练'],['数学','math','高等数学'],['英语','english','专升本英语'],
  ['错题','bookmark','错题复习'],['专项','target','专项突破'],['公式','formula','公式手册'],
- ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理']
+ ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理'] ,['动画','target','数学动画']
 ];
 const paths={
  home:'M3 10 12 2.8 21 10v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
@@ -100,7 +100,7 @@ function closeModal(){
 $('#closeModal').onclick=closeModal;
 function navButton(n,short=false){
  const b=btn('',()=>{if($('#modal').hasAttribute('open'))closeModal();go(n[0])},'navbtn');
- add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'课堂':n[0]):n[2]));
+ add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'听练':n[0]):n[2]));
  if(n[0]===page)b.setAttribute('aria-current','page');
  return b;
 }
@@ -517,7 +517,7 @@ function handbook(){
  add(view,add(E('div','book-top'),search,bar),out);fill();
 }
 
-function render(){motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+function render(){window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
 const system=matchMedia('(prefers-color-scheme: dark)');
 function setTheme(){
  const dark=document.documentElement.dataset.theme==='dark';
