@@ -15,8 +15,17 @@ w.IntersectionObserver=class{
 };
 const at=(sel)=>{let e=d.querySelector(sel);assert.ok(e,sel);return e};
 const click=sel=>at(sel).click();
-for(const f of ['study-data.js','guides.js','motion.js','english-data.js','scenes.js','conversation.js','exam-data.js','exam.js','english.js','tutor-data.js','tutor.js','hero-bank.js','math-start.js','hero.js','app.js'])w.eval(read(f));
+for(const f of ['study-data.js','guides.js','motion.js','english-data.js','scenes.js','conversation.js','exam-data.js','exam.js','english.js','tutor-data.js','tutor.js','hero-bank.js','math-start.js','derivatives.js','hero.js','app.js'])w.eval(read(f));
 const t=s=>{const b=[...d.querySelectorAll('button')].find(b=>b.textContent.trim()===s&&!b.disabled);assert.ok(b,s);b.click()};
+t('数学');t('导数公式速查');
+let count=0;
+for(const name of ['基本公式','运算法则','复合函数','常见题型']){
+ t(name);const a=d.querySelectorAll('.derivative section');count+=a.length;
+ for(const el of a){assert.ok(el.querySelector('math'));assert.equal(el.querySelectorAll('details').length,2)}
+}
+assert.equal(count,17);
+const search=at('.derivative input');search.value='根号';search.oninput();assert.ok(at('.derivative section').textContent.includes('平方根'));
+t('‹ 返回数学');t('今日闯关');
 const bank=[...w.heroBank(),...w.mathStart];assert.equal(new Set(bank.map(q=>q.id)).size,bank.length);
 const db=()=>JSON.parse(w.localStorage.getItem('zhixu-v1')).hero;
 for(const q of bank){
