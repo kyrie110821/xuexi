@@ -518,19 +518,19 @@ function handbook(){
 }
 
 function render(){window.disposeTutor?.();window.disposeTutor=null;window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='课堂'&&window.createTutor&&window.tutorLessons)window.createTutor({E,add,btn,view,data,save,go,openLesson});else if(page==='课堂')go('首页');else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
-const modes=['hud','light','dark'];
+const modes=['strike','light','dark','hud'];
 function setTheme(){
- const root=document.documentElement,current=modes.includes(root.dataset.interface)?root.dataset.interface:'hud';
+ const root=document.documentElement,current=modes.includes(root.dataset.interface)?root.dataset.interface:'strike';
  root.dataset.interface=current;root.dataset.theme=current==='light'?'light':'dark';
- const labels={hud:'切换到苹果浅色界面',light:'切换到苹果深色界面',dark:'切换到全息科技界面'};
+ const labels={hud:'切换到战术训练界面',strike:'切换到苹果浅色界面',light:'切换到苹果深色界面',dark:'切换到全息科技界面'};
  $('#theme').setAttribute('aria-label',labels[current]);$('#theme').title=labels[current];
- $('#theme').replaceChildren(icon(current==='light'?'moon':current==='dark'?'target':'sun'));
- $('meta[name="theme-color"]').content=current==='hud'?'#07101b':current==='dark'?'#111317':'#f7f8fb';
+ $('#theme').replaceChildren(icon(current==='light'?'moon':current==='dark'||current==='hud'?'target':'sun'));
+ $('meta[name="theme-color"]').content=current==='strike'?'#101820':current==='hud'?'#07101b':current==='dark'?'#111317':'#f7f8fb';
 }
 $('#theme').onclick=()=>{
  const root=document.documentElement,v=modes[(modes.indexOf(root.dataset.interface)+1)%modes.length];
  animateIn($('#theme'),[{transform:'rotate(-65deg) scale(.78)'},{transform:'rotate(0) scale(1)'}]);
- root.dataset.interface=v;try{localStorage.setItem('tanxiao-interface-v12',v)}catch{}
+ root.dataset.interface=v;try{localStorage.setItem('tanxiao-interface-v13',v)}catch{}
  setTheme();
 };
 setTheme();
