@@ -1,5 +1,5 @@
 'use strict';
-window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
+window.createTutor=({E,add,btn,view,data,save,go,openLesson,icon,animateIn})=>{
  const list=window.tutorLessons,obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
  const db=data.tutor=obj(data.tutor),records=db.records=obj(db.records),now=()=>Date.now();
  const get=l=>obj(records[l.id]),isDue=l=>get(l).due>0&&get(l).due<=now(),master=l=>get(l).master===true;
@@ -38,7 +38,7 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
  };
  const stop=()=>{clearTimeout(timer);timer=null;window.speechSynthesis?.cancel();root.querySelectorAll('video').forEach(v=>v.pause?.());};
  window.disposeTutor=stop;
- function pane(label){stop();for(const b of rail.children)b.setAttribute('aria-pressed',String(b.textContent===label));stage.replaceChildren();if(root.getBoundingClientRect().top<0)window.scrollTo(0,0);return stage}
+ function pane(label){stop();rail.style.setProperty('--tab',Math.max(0,['学习','视频','分析','资料'].indexOf(label)));for(const b of rail.children)b.setAttribute('aria-pressed',String(b.textContent===label));stage.replaceChildren();if(root.getBoundingClientRect().top<0)window.scrollTo(0,0);return stage}
  function shortlist(){return list.filter(l=>subject==='全部'||l.subject===subject)}
  function recommendation(){
   const ls=shortlist();
@@ -49,12 +49,18 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
  function choose(){
   const box=pane('学习'),ls=shortlist(),l=recommendation(),complete=ls.filter(master).length;
   const hero=E('section','glass tutor-hero');const group=E('div','t-subject');
-  for(const s of ['全部','数学','英语']){let b=btn(s,()=>{subject=s;db.subject=s;save();choose()});b.setAttribute('aria-pressed',String(s===subject));group.append(b)}
+  for(const s of ['全部','数学','英语']){let b=btn(s,()=>{if(subject===s)return;
+    const previous=group.getBoundingClientRect().top;
+    subject=s;db.subject=s;save();choose();
+    const current=stage.querySelector('.course-head .t-subject');
+    if(previous>0&&previous<window.innerHeight)window.scrollBy(0,current.getBoundingClientRect().top-previous);
+    current.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    animateIn(stage.querySelector('.t-list'),[{opacity:.6,transform:'translateY(5px)'},{opacity:1,transform:'none'}],200)});b.setAttribute('aria-pressed',String(s===subject));group.append(b)}
   const advice=modeFor(l)==='transfer'?'换个例子，检验刚才的方法':modeFor(l)==='board'&&resume(l)?.step?'继续上次的第 '+(resume(l).step+1)+' 步':ls.every(master)&&!ls.some(isDue)?'已全部掌握，可以自由复习':get(l).lastWrong?'上次答错了，先看看解题步骤':isDue(l)?'已到复习时间，试试还记得多少':get(l).tried?'从上次进度继续':'先试一道题，卡住就看分步讲解';
   const dial=E('div','hud-dial'),dialFace=E('div','hud-dial-face'),pct=Math.round(100*complete/ls.length);
   dial.style.setProperty('--completion',pct+'%');dial.setAttribute('aria-label','掌握进度 '+complete+' / '+ls.length);
   add(dial,add(dialFace,E('b','',pct+'%'),E('small','','掌握进度')));
-  const copy=add(E('div','t-hero-copy'),E('small','hud-kicker','为你推荐 · '+l.subject),E('h2','',l.topic),E('p','',advice),btn('进入课堂  →',()=>lesson(l,modeFor(l)),'primary'));
+  const copy=add(E('div','t-hero-copy'),E('small','hud-kicker',(isDue(l)?'到期复习':resume(l)?'继续学习':'为你推荐')+' · '+l.subject),E('h2','',l.topic),E('p','',advice),btn('进入课堂  →',()=>lesson(l,modeFor(l)),'primary'));
   const due=ls.filter(isDue).length,weak=ls.filter(l=>get(l).lastWrong&&!master(l)).length;
   const metrics=E('div','hud-metrics');
   for(const [n,title] of [[complete+' / '+ls.length,'已掌握'],[String(due),'到期复习'],[String(weak),'需要巩固']])add(metrics,add(E('div','hud-metric'),E('b','',n),E('small','',title)));
@@ -62,12 +68,23 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
   add(copy,learn);
   add(box,add(hero,add(E('div','t-hero-body'),copy,dial),metrics));
   const meter=E('progress');meter.max=ls.length;meter.value=complete;meter.setAttribute('aria-label','掌握进度');hero.append(meter);
+  const progressLink=btn('',analysis,'progress-link');
+  progressLink.setAttribute('aria-label','查看学习分析，已掌握 '+complete+' 个，共 '+ls.length+' 个，到期 '+due+' 个，待巩固 '+weak+' 个');
+  const line=E('span','liquid-meter');
+  line.style.setProperty('--filled',pct+'%');
+  const progressLabel=E('span','liquid-progress-label');
+  add(progressLabel,E('b','','已掌握 '+complete+' / '+ls.length),E('span','',due?'到期复习 '+due:weak?'待巩固 '+weak:'学习分析'),icon('right'));
+  add(progressLink,progressLabel,line);
+  hero.append(progressLink);
   const section=E('section','t-list');section.append(add(E('div','course-head'),E('h2','','专项训练'),group));
   for(const item of ls){
    const b=btn('',()=>lesson(item,modeFor(item)),'glass t-item');
    b.dataset.subject=item.subject;
    b.dataset.status=isDue(item)?'due':master(item)?'mastered':get(item).lastWrong?'weak':'pending';
-   const glyph=E('span','hud-subject-icon',item.subject==='数学'?'∑':'Aa');glyph.setAttribute('aria-hidden','true');
+   const glyph=E('span','hud-subject-icon',item.subject==='数学'?'∑':'Aa');
+   const symbols={limit:'lim',derivative:'f ′',chain:'g ∘ f',rational:'√x',tangent:'k',monotone:'Δ',reading:'Aa',inversion:'↔',clauses:'…',tense:'t',comparison:'≈',contrast:'≠'};
+   const mark=E('span','liquid-mark',symbols[item.id]||(item.subject==='数学'?'∑':'Aa'));
+   mark.setAttribute('aria-hidden','true');b.append(mark);glyph.setAttribute('aria-hidden','true');
    add(section,add(b,glyph,add(E('div','t-topic-copy'),E('small','',item.subject+' · '+(item.level===1?'基础':'进阶')),E('b','',item.topic)),E('span','hud-state',rank(item)+'  ›')));
   }
   add(box,section,add(E('div','t-links'),btn('升本英语 · 阅读与漫游',()=>go('首页')),btn('数学动画',()=>go('动画')),btn('公式手册',()=>go('公式'))));
@@ -82,12 +99,12 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
  function lesson(l,mode){
   const box=pane('学习'),card=E('section','glass t-card');
   add(box,add(card,btn('‹ 课程目录',choose,'t-back'),E('small','',l.subject+' · '+l.topic),E('h2','',mode==='diagnose'?'先试一试':mode==='transfer'?'换一道题验证':'老师讲解')));
-  const actions=E('div','t-links');
+  const actions=E('div','t-links lesson-extra');
   if(mode!=='board')actions.append(btn('我完全不会',()=>lesson(l,'board')));
   add(actions,btn('查看原专题',()=>{const n=data.notes.find(n=>n.id===l.note);if(n)openLesson(n)}));
   if(l.id==='reading'||l.id==='derivative')actions.append(btn('视频课堂',()=>video(l.id)));
   if(mode==='board'){
-   let step=Number.isInteger(resume(l)?.step)?Math.max(0,Math.min(l.steps.length-1,resume(l).step)):0,playing=false,spoken=false;const board=E('div','t-board'),tools=E('div','t-links');const play=btn('自动播放',()=>{if(!playing&&step===l.steps.length-1){step=0;draw()}playing=!playing;play.textContent=playing?'暂停':'自动播放';clearTimeout(timer);if(playing)advance()});
+   let step=Number.isInteger(resume(l)?.step)?Math.max(0,Math.min(l.steps.length-1,resume(l).step)):0,playing=false,spoken=false;const board=E('div','t-board'),tools=E('div','t-links board-tools');const play=btn('自动播放',()=>{if(!playing&&step===l.steps.length-1){step=0;draw()}playing=!playing;play.textContent=playing?'暂停':'自动播放';clearTimeout(timer);if(playing)advance()});
    const voice=btn('开启朗读',()=>{spoken=!spoken;voice.textContent=spoken?'关闭朗读':'开启朗读';if(spoken)speak();else window.speechSynthesis?.cancel()});
    function speak(){
     try{const synth=window.speechSynthesis;synth.cancel();const u=new SpeechSynthesisUtterance(l.steps[step].join('。'));u.lang='zh-CN';u.rate=.87;const v=synth.getVoices().find(x=>x.localService&&/^zh/.test(x.lang));if(v)u.voice=v;u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))voice.textContent='语音不可用 · 看板书'};synth.speak(u)}catch{voice.textContent='语音不可用 · 看板书'}
@@ -129,6 +146,7 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
       btn('回到步骤讲解',()=>lesson(l,'board'),'primary'));
      if(!correct)feedback.append(btn('重做这道题',()=>lesson(l,mode)));
      if(correct&&mode==='transfer')feedback.prepend(E('small','','复习安排在 '+new Date(r.due).toLocaleDateString('zh-CN')));
+     feedback.dataset.result=correct?'correct':'retry';
      feedback.scrollIntoView?.({block:'nearest'});
     });options.append(b)
    }
@@ -210,6 +228,8 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson})=>{
   },'primary'),msg,saved,btn('JSON专题导入与完整备份',()=>go('管理')),btn('双语句子导入',()=>go('首页')));
   draw()
  }
- add(rail,btn('学习',choose),btn('视频',()=>video('reading')),btn('分析',analysis),btn('资料',imports));
+ for(const [label,action,symbol] of [['学习',choose,'book'],['视频',()=>video('reading'),'play'],['分析',analysis,'chart'],['资料',imports,'folder']]){
+  const b=btn(label,action);b.prepend(icon(symbol));rail.append(b);
+ }
  choose();
 };

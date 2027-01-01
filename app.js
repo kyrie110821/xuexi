@@ -30,6 +30,11 @@ const nav=[
  ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理'] ,['动画','target','数学动画'],['课堂','home','智能课堂']
 ];
 const paths={
+ sliders:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ chart:'M4 20v-6m8 6V4m8 16V9',
+ play:'M9 7.5v9l7-4.5z M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ stack:'m2 8 10-5 10 5-10 5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+
  home:'M3 10 12 2.8 21 10v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
  math:'M3 13h3l3 7L13 5h8 M15 11l5 6m0-6-5 6',
  english:'M3 19 8 5l5 14m-8-5h6m5-6h5m-2.5-3v3m2 0c-.2 5-2.8 8-6 10m1.2-7q1.8 5 6 7',
@@ -100,7 +105,7 @@ function closeModal(){
 $('#closeModal').onclick=closeModal;
 function navButton(n,short=false){
  const b=btn('',()=>{if($('#modal').hasAttribute('open'))closeModal();go(n[0])},'navbtn');
- add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'升本':n[0]==='英语'?'专题':n[0]):n[2]));
+ add(b,icon(n[1]),E('span','',short?(n[0]==='首页'?'升本':n[0]==='英语'?'英语':n[0]):n[2]));
  if(n[0]===page)b.setAttribute('aria-current','page');
  return b;
 }
@@ -517,23 +522,47 @@ function handbook(){
  add(view,add(E('div','book-top'),search,bar),out);fill();
 }
 
-function render(){window.disposeTutor?.();window.disposeTutor=null;window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='课堂'&&window.createTutor&&window.tutorLessons)window.createTutor({E,add,btn,view,data,save,go,openLesson});else if(page==='课堂')go('首页');else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
-const modes=['strike','light','dark','hud'];
-function setTheme(){
- const root=document.documentElement,current=modes.includes(root.dataset.interface)?root.dataset.interface:'strike';
- root.dataset.interface=current;root.dataset.theme=current==='light'?'light':'dark';
- const labels={hud:'切换到战术训练界面',strike:'切换到苹果浅色界面',light:'切换到苹果深色界面',dark:'切换到全息科技界面'};
- $('#theme').setAttribute('aria-label',labels[current]);$('#theme').title=labels[current];
- $('#theme').replaceChildren(icon(current==='light'?'moon':current==='dark'||current==='hud'?'target':'sun'));
- $('meta[name="theme-color"]').content=current==='strike'?'#101820':current==='hud'?'#07101b':current==='dark'?'#111317':'#f7f8fb';
+function render(){window.disposeTutor?.();window.disposeTutor=null;window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='课堂'&&window.createTutor&&window.tutorLessons)window.createTutor({E,add,btn,view,data,save,go,openLesson,icon,animateIn});else if(page==='课堂')go('首页');else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+const themes=[
+ ['liquid','流光玻璃','#dceeff'],['dark','深色玻璃','#111317'],
+ ['light','纯净浅色','#f7f8fb'],['strike','战术竞技','#101820'],['hud','全息科技','#07101b']
+];
+function applyTheme(mode){
+ const [id,,color]=themes.find(t=>t[0]===mode)||themes[0];
+ const root=document.documentElement;
+ root.dataset.interface=id;
+ root.dataset.theme=['liquid','light'].includes(id)?'light':'dark';
+ $('meta[name="theme-color"]').content=color;
+ $('#theme').replaceChildren(icon('sliders'));
 }
 $('#theme').onclick=()=>{
- const root=document.documentElement,v=modes[(modes.indexOf(root.dataset.interface)+1)%modes.length];
- animateIn($('#theme'),[{transform:'rotate(-65deg) scale(.78)'},{transform:'rotate(0) scale(1)'}]);
- root.dataset.interface=v;try{localStorage.setItem('tanxiao-interface-v13',v)}catch{}
- setTheme();
+ const box=add(E('div','appearance'),E('h2','','选择外观'));
+ for(const [id,name] of themes){
+  const b=btn('',()=>{
+   applyTheme(id);
+   try{localStorage.setItem('tanxiao-interface-v15',id)}catch{say('本次外观仅在当前页面生效')}
+   closeModal();
+   animateIn(view,[{opacity:.65},{opacity:1}],220);
+  },'theme-choice');
+  b.dataset.mode=id;
+  const selected=id===document.documentElement.dataset.interface;
+  b.setAttribute('aria-pressed',String(selected));
+  add(b,E('i','swatch'),E('span','',name));if(selected)b.append(icon('check'));
+  box.append(b);
+ }
+ if(motion){
+  const original=$('#motion-toggle');
+  const toggle=btn('',()=>{original.click();sync()},'quiet-choice');
+  function sync(){
+   toggle.textContent=original.title;
+   toggle.disabled=original.disabled;
+   toggle.setAttribute('aria-pressed',original.getAttribute('aria-pressed'));
+  }
+  sync();box.append(toggle);
+ }
+ openModal(box);
 };
-setTheme();
+applyTheme(document.documentElement.dataset.interface);
 let renderedDate=today();
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&renderedDate!==today()){

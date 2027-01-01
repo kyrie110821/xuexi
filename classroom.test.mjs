@@ -23,11 +23,16 @@ const pick=(l,idx,m)=>{const label=l[m][1][idx];t(label)};
 // Run from the repository root with Node 24 and happy-dom 20.
 const lessons=w.tutorLessons;
 assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
-assert.equal(d.documentElement.dataset.interface,'strike');
-for(const theme of ['light','dark','hud','strike']){
- click('#theme');assert.equal(d.documentElement.dataset.interface,theme);
+assert.equal(d.documentElement.dataset.interface,'liquid');
+for(const theme of ['light','dark','hud','strike','liquid']){
+ click('#theme');click('[data-mode="'+theme+'"]');assert.equal(d.documentElement.dataset.interface,theme);
 }
 const open=l=>[...d.querySelectorAll('.t-list .t-item')].find(b=>b.querySelector('b').textContent===l.topic).click();
+click('#theme');click('.quiet-choice');
+assert.ok(d.documentElement.classList.contains('quiet'));
+assert.equal(w.localStorage.getItem('tx-quiet'),'1');
+click('.quiet-choice');click('#closeModal');
+assert.equal(d.documentElement.classList.contains('quiet'),false);
 for(const l of lessons){
  assert.ok(w.STUDY_DATA.notes.some(n=>n.id===l.note));
  for(const q of [l.q,l.transfer]){
@@ -36,6 +41,14 @@ for(const l of lessons){
   assert.ok(q[3].length===4&&q[3].every(Boolean));
  }
  open(l);
+ if(l===lessons[0]){
+  const before=at('.t-question'),record=JSON.stringify(db());
+  for(const theme of ['dark','liquid']){
+   click('#theme');click('[data-mode="'+theme+'"]');
+   assert.equal(at('.t-question'),before);assert.equal(JSON.stringify(db()),record);
+   assert.equal(w.localStorage.getItem('tanxiao-interface-v15'),theme);
+  }
+ }
  assert.equal(at('.t-question').textContent,l.q[0]);
  assert.ok(at('.t-hint p').textContent);
  pick(l,l.q[2],'q');
@@ -56,6 +69,8 @@ for(const l of lessons){
  assert.ok(!db().resume[l.id]);t('查看推荐课程');
 }
 assert.equal(at('.hud-dial b').textContent,'100%');
+assert.equal(at('.liquid-meter').style.getPropertyValue('--filled'),'100%');
+click('.progress-link'); assert.match(at('.t-card').textContent,/我的学习情况/);
 t('视频');assert.equal(d.querySelectorAll('.chapters button').length,5);
 t('数学导数');assert.equal(d.querySelectorAll('.chapters button').length,6);
 const video=at('video');video.play=async()=>{};click('.chapters button:nth-child(3)');assert.equal(video.currentTime,16);

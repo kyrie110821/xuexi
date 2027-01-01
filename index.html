@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101820">
+  <meta name="theme-color" content="#dceeff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="谈笑学习室">
   <title>谈笑专升本学习室</title>
@@ -12,11 +12,11 @@
   <link rel="apple-touch-icon" href="./icon-180.png">
   <script>
     try {
-      const preference = localStorage.getItem('tanxiao-interface-v13') || ({light:'light',dark:'dark'})[localStorage.getItem('tanxiao-interface-v12')];
-      const mode = ['strike','light','dark','hud'].includes(preference)?preference:'strike';
+      const pref=localStorage.getItem('tanxiao-interface-v15');
+      const mode=['liquid','light','dark','strike','hud'].includes(pref)?pref:'liquid';
       document.documentElement.dataset.interface=mode;
-      document.documentElement.dataset.theme=mode==='light'?'light':'dark';
-    } catch { document.documentElement.dataset.interface="strike"; document.documentElement.dataset.theme="dark"; }
+      document.documentElement.dataset.theme=['liquid','light'].includes(mode)?'light':'dark';
+    } catch {document.documentElement.dataset.interface='liquid';document.documentElement.dataset.theme='light'}
   </script>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./study-data.js"></script>
@@ -33,10 +33,11 @@
   <script defer src="./english.js?v=10"></script>
   <link rel="stylesheet" href="./tutor.css?v=11">
   <script defer src="./tutor-data.js?v=13"></script>
-  <script defer src="./tutor.js?v=13"></script>
+  <script defer src="./tutor.js?v=15"></script>
   <link rel="stylesheet" href="./hud.css?v=12">
   <link rel="stylesheet" href="./strike.css?v=14">
-  <script defer src="./app.js?v=13"></script>
+  <link rel="stylesheet" href="./liquid.css?v=15">
+  <script defer src="./app.js?v=15"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -57,7 +58,7 @@
           <button id="motion-toggle" class="glass" aria-label="减少动态效果" aria-pressed="false" hidden>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l3-8 5 16 3-10 2 2h4"/><path class="off-mark" d="M3 3l18 18"/></svg>
           </button>
-          <button id="theme" class="glass" aria-label="切换深浅色"></button>
+          <button id="theme" class="glass" aria-label="选择外观" aria-haspopup="dialog"></button>
         </div>
       </header>
       <div id="notice" role="status" aria-live="polite"></div>
