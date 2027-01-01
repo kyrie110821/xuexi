@@ -90,6 +90,7 @@ window.EnglishCoach=({E,add,btn,view,data,save,go})=>{
  function report(){
   const card=panel('分析'),sum=(list,k)=>list.reduce((n,r)=>n+(Number(get(r)[k])||0),0);
   const done=rows.filter(r=>get(r).tries),total=sum(done,'tries'),weak=done.filter(r=>!get(r).streak);
+  chat?.report(card);
   add(card,E('h2','','学习分析'),E('p','','练过 '+done.length+' / '+rows.length+' 句　到期 '+rows.filter(due).length+' 句'),
    E('div','enfeedback',total?'完成 '+total+' 次，独立一次通过 '+sum(done,'ok')+' 次。选词出错 '+sum(done,'choice')+' 次，默写出错 '+sum(done,'write')+' 次。两种错误可重叠。':'完成第一句后，这里会记录选词和默写的难点。'));
   if(weak.length||rows.some(due))card.append(btn('复习 · '+(weak[0]||rows.find(due))[3],()=>begin(weak[0]||rows.find(due)),'primary'));
@@ -121,7 +122,10 @@ window.EnglishCoach=({E,add,btn,view,data,save,go})=>{
     msg.replaceChildren((saved?'已加入 ':'仅本次可用 ')+fresh.length+' 句，跳过 '+skip+' 行。',btn('开始听写',()=>begin(fresh[0])));
    },'primary'),E('small','','仅存本机，不发布到网站。导入的句子只用设备本地英语语音。可在“分析”里再次练习。'));
  }
+ const chat=window.studyScenes&&window.makeConversation?.({E,add,btn,data,save,panel});
+ if(chat)bar.append(btn("漫游",chat.show));
  add(bar,btn('听练',practice),btn('分析',report),btn('导入',imports));
  root.append(btn('数学动画  ›',()=>go('动画'),'enlink'));
+ if(chat){session={r:rows.find(due)||rows.find(r=>r[0]===state.current)||next(),stage:0,answer:null,hint:false,draft:"",error:false};if(!session.r[4])session.stage=1;chat.show();return}
  begin(rows.find(due)||rows.find(r=>r[0]===state.current)||next());
 };
