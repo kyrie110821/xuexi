@@ -27,7 +27,7 @@ function save(){if(blocked){say('旧资料尚未恢复；本次操作只在内�
 const nav=[
  ['首页','home','升本英语'],['数学','math','高等数学'],['英语','english','英语专题'],
  ['错题','bookmark','错题复习'],['专项','target','专项突破'],['公式','formula','公式手册'],
- ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理'] ,['动画','target','数学动画']
+ ['单词','book','单词记忆'],['计划','calendar','每日计划'],['录题','add','手动录题'],['管理','folder','资料管理'] ,['动画','target','数学动画'],['课堂','home','智能课堂']
 ];
 const paths={
  home:'M3 10 12 2.8 21 10v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
@@ -79,7 +79,7 @@ function demoLink(parent,id){
 
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const dateLabel=()=>new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
-let page='首页',query='',opened=new Set(),previewUrl=null,selection=null,filter='全部';
+let page='课堂',query='',opened=new Set(),previewUrl=null,selection=null,filter='全部';
 function go(p){
  if(!nav.some(x=>x[0]===p))return;
  page=p;query='';selection=null;opened.clear();render();enterPage();
@@ -106,7 +106,7 @@ function navButton(n,short=false){
 }
 function more(){
  const box=E('div','tools');
- add(box,E('h2','','更多工具'),...nav.slice(3).filter(n=>n[0]!=='公式').map(n=>navButton(n)));
+ add(box,E('h2','','更多工具'),...[nav[0],...nav.slice(3)].filter(n=>n[0]!=='公式'&&n[0]!=='课堂').map(n=>navButton(n)));
  openModal(box);
 }
 function navigation(){
@@ -116,8 +116,8 @@ function navigation(){
  r.replaceChildren(...rail.slice(0,4),E('small','group','学习工具'),...rail.slice(4,8),E('small','group','个人资料'),...rail.slice(8));
  const extra=add(btn('',more,'navbtn'),icon('more'),E('span','','更多'));
  extra.setAttribute('aria-haspopup','dialog');
- if(nav.slice(3).filter(n=>n[0]!=='公式').some(n=>n[0]===page))extra.setAttribute('aria-current','page');
- t.replaceChildren(...[nav[0],nav[1],nav[2],nav[5]].map(n=>navButton(n,true)),extra);
+ if([nav[0],...nav.slice(3)].filter(n=>n[0]!=='公式'&&n[0]!=='课堂').some(n=>n[0]===page))extra.setAttribute('aria-current','page');
+ t.replaceChildren(...[nav[nav.length-1],nav[1],nav[2],nav[5]].map(n=>navButton(n,true)),extra);
  const target=t.querySelector('[aria-current=page]');
  if(previous?.width&&target){
   const dx=previous.left-target.getBoundingClientRect().left;
@@ -517,7 +517,7 @@ function handbook(){
  add(view,add(E('div','book-top'),search,bar),out);fill();
 }
 
-function render(){window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+function render(){window.disposeTutor?.();window.disposeTutor=null;window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='课堂'&&window.createTutor&&window.tutorLessons)window.createTutor({E,add,btn,view,data,save,go,openLesson});else if(page==='课堂')go('首页');else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
 const system=matchMedia('(prefers-color-scheme: dark)');
 function setTheme(){
  const dark=document.documentElement.dataset.theme==='dark';

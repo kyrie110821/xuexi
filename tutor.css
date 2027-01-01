@@ -1,0 +1,33 @@
+.tutor{max-width:760px;margin:auto;display:grid;gap:16px}
+.tutor-rail{display:flex;width:min(100%,390px);justify-self:center;padding:5px;border-radius:32px}
+.tutor-rail button{flex:1;border:0;background:none;border-radius:30px;color:var(--muted);padding:8px 4px}
+.tutor-rail button[aria-pressed=true]{background:var(--active);box-shadow:var(--shadow);color:var(--blue)}
+.tutor-stage,.t-list{display:grid;gap:12px}
+.tutor-hero,.t-card{padding:clamp(18px,4vw,32px);display:grid;gap:15px;min-width:0;overflow-wrap:anywhere}
+.tutor-hero{background:radial-gradient(ellipse at 90% 20%,#87a9ff55,transparent 65%),var(--glass)}
+.tutor h2,.tutor h3,.tutor p{margin:0}
+.tutor-hero h2{font-size:clamp(28px,5vw,43px);letter-spacing:-.04em}
+.t-subject,.t-links,.t-progress{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.t-subject button{flex:1;border-radius:24px;padding-inline:9px}
+.t-subject button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.t-progress{justify-content:space-between;font-size:14px;color:var(--muted)}
+.tutor progress{width:100%;height:10px;accent-color:var(--accent)}
+.t-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:16px 20px}
+.t-item div{display:grid;gap:5px;min-width:0}
+.t-item small,.t-item span,.tutor small{color:var(--muted);font-size:13px}
+.t-item span{white-space:nowrap}
+.t-item p{font-size:13px}
+.t-list h2{font-size:20px;padding-left:5px}
+.t-back{justify-self:start;border:0;background:none;color:var(--blue);padding-left:0}
+.t-answers{display:grid;gap:10px}
+.t-answers button{justify-content:start;text-align:left;min-height:54px;font-size:17px;padding:14px}
+.t-answers .t-correct{border:2px solid #0a9b75;opacity:1}.t-answers .t-wrong{border:2px solid #cf6b45;opacity:1}
+.t-feedback:not(:empty),.t-board{padding:20px;border-radius:23px;background:var(--field);display:grid;gap:12px;overflow-wrap:anywhere}
+.t-board h3{font-size:25px;color:var(--blue)}
+.t-board p{font-size:19px;line-height:1.75}
+.tutor .primary{border-radius:28px;min-height:52px}
+.t-video{width:min(100%,420px);max-height:65vh;justify-self:center;background:#172237;border-radius:18px;aspect-ratio:9/16}
+.t-importtext{white-space:pre-wrap;max-height:220px;overflow:auto}
+.t-imported{display:grid;gap:10px}
+@media(prefers-reduced-motion:no-preference){html:not(.quiet) .t-board h3,html:not(.quiet) .t-board p{animation:show-board .35s ease-out}}
+@keyframes show-board{from{opacity:0;transform:translateY(8px)}}
