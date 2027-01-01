@@ -75,3 +75,31 @@ html:not(.quiet) .enpane{animation:appear-en .25s ease-out}
 @keyframes chat-in{from{opacity:0;transform:translateY(7px)}}
 @media(max-width:540px){.coach .journey{gap:7px}.placehero{padding:15px}.places button{padding-inline:8px}.speech{padding:14px 13px 4px}.voicebar button{padding-inline:7px}}
 .coach .lastsaid{justify-self:end;background:#125fd2;color:white;border-radius:19px 19px 5px 19px;text-align:left;max-width:94%}
+
+/* Exam reading desk */
+.coach .enbar{width:min(100%,420px)}
+.coach .enbar button{padding-inline:2px;font-size:14px}
+.coach .zpage{padding:clamp(14px,3vw,30px);text-align:left;gap:16px}
+.zrow{display:flex;flex-wrap:wrap;gap:4px}
+.zrow button{flex:1;border:none;white-space:nowrap;font-size:14px;padding:6px 4px;border-radius:14px}
+.zrow [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.zintro{padding:22px;border-radius:21px;background:linear-gradient(117deg,#162e57,#355ea6);color:white}
+.coach .zintro small{color:#d6ebff;font-size:13px}
+.zintro h2{font:600 clamp(25px,5vw,37px)/1.23 Georgia,serif;margin:9px 0 14px}
+.zintro button{color:white;background:#ffffff20;border:1px solid #fff5;border-radius:24px}
+.zscore{text-align:center}
+.ztext,.zmodel{font:19px/1.65 Georgia,'Times New Roman',serif;white-space:pre-line}
+.zpara{padding:4px 6px}
+.zfold summary{color:var(--blue);cursor:pointer;line-height:1.5;padding:12px 0;min-height:44px;font-size:14px}
+.zfold p,.zwhy p{margin:6px 0 10px;line-height:1.75}
+.zfold[open]{padding:0 12px 5px;border-radius:16px;background:var(--field)}
+.zq{background:var(--field);border-radius:22px;padding:clamp(13px,3vw,22px);scroll-margin:18px}
+.zq h3{margin:5px 0 13px;font-size:18px;line-height:1.5}
+.zpicks{display:grid;gap:8px}
+.zpick{justify-content:start;text-align:left;font-weight:450;font-size:16px;line-height:1.5;background:var(--active)}
+.zpick.zgood{border-color:var(--green);background:#22ca9720}
+.zpick.zbad{border-color:#df8450;background:#f9913820}
+.zwhy:not(:empty){margin-top:14px}
+.zwhy b{color:var(--blue)}
+.zq textarea{margin-bottom:5px}
+.zfold button{margin:3px}
