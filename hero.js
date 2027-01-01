@@ -1,6 +1,6 @@
 'use strict';
 window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
- const bank=window.heroBank().concat(window.mathStart||[]), find=id=>bank.find(x=>x.id===id);
+ const bank=window.heroBank().concat(window.mathStart||[],window.zjDerivative||[]), find=id=>bank.find(x=>x.id===id);
  const db=data.hero??={}, map=k=>db[k]??={};
  const done=map('done'),draft=map('draft'),wrong=map('wrong'),notes=map('notes'),days=map('days'),pos=map('pos'),star=map('star');
  const row=(...x)=>add(E('div','hrline'),...x),box=()=>E('section','hrbox'),p=t=>E('p','',t),h=t=>E('h2','',t),sm=t=>E('small','',t);
@@ -25,13 +25,13 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
    sheet.showModal()
   };
   const tabs=[['今天','home',()=>select(labels[0])],['课程','stack',open],['视频','play',()=>go('视频')],['错题','bookmark',()=>select('错题本')],['数学','math',()=>select('数学')]];
-  const active=mode===labels[0]?0:mode==='错题本'?3:['数学','导数公式'].includes(mode)?4:1;
+  const active=mode===labels[0]?0:mode==='错题本'?3:['数学','导数公式','升本导数'].includes(mode)?4:1;
   dock.style.setProperty('--pos',active);
   dock.replaceChildren(...tabs.map(([name,symbol,fn],j)=>{
    const b=button(name,symbol,fn);if(j===active)b.setAttribute('aria-current','page');return b
   }))
  }
- const labels=['今日闯关','语法','阅读','完形','翻译','写作','简答','七选五','选词','随机练习','限时模拟','错题本','收藏夹','学习报告','拍照学习','数学','导数公式'];
+ const labels=['今日闯关','语法','阅读','完形','翻译','写作','简答','七选五','选词','随机练习','限时模拟','错题本','收藏夹','学习报告','拍照学习','数学','导数公式','升本导数'];
  let mode=labels.includes(db.mode)?db.mode:labels[0],timer,stream,run=0;
  const daily=()=>days[today()]??={ids:[],seconds:0};
  const live=()=>bank.filter(q=>done[q.id]);
@@ -71,7 +71,7 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
  function links(){
   nav.replaceChildren(E('strong','hrlogo','HeroLingo'));
   labels.forEach((s,i)=>{
-   const b=button(s,['home','english','book','stack','formula','add','calendar','target','book','arrow','chart','bookmark','check','chart','folder','math','formula'][i],()=>select(s));b.setAttribute('aria-pressed',String(s===mode));nav.append(b)
+   const b=button(s,['home','english','book','stack','formula','add','calendar','target','book','arrow','chart','bookmark','check','chart','folder','math','formula','target'][i],()=>select(s));b.setAttribute('aria-pressed',String(s===mode));nav.append(b)
   });
   add(nav,button('单词记忆','book',()=>go('单词')),button('听练与导入','english',()=>go('首页')),button('视频课堂','play',()=>go('视频')),button('数学课堂','math',()=>go('课堂')),button('导入与备份','folder',()=>go('管理')));
  }
@@ -116,13 +116,15 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
   ring.setAttribute('aria-label','今日完成 '+daily().ids.length+' 题，查看学习报告');
   const head=add(E('div','hrhero'),E('i','hravatar'),add(E('div','hrheading'),sm('HeroLingo'),E('h2','',mode)),ring,theme);
   main.append(head);
+  if(['数学','导数公式'].includes(mode))main.append(btn('专升本导数 · 综合训练',()=>select('升本导数'),'hrprimary'));
+  if(mode==='升本导数')main.append(row(sm('原创模拟 · 建议先写过程再选答案'),btn('查导数公式',()=>select('导数公式'))));
   if(mode==='数学'&&window.derivativeShelf)main.append(button('导数公式速查','formula',()=>select('导数公式')));
   if(mode==='导数公式'){
    main.append(btn('‹ 返回数学',()=>select('数学')),window.derivativeShelf({E,add,btn,go}));return
   }
   if(mode==='学习报告'){
    const s=box();main.append(s);add(s,h('能力分析'),p('按每题最近一次提交计算。简答、翻译与写作单独自评。'));
-   for(const g of [...labels.slice(1,9),'数学']){const a=bank.filter(x=>x.group===g),n=a.filter(x=>done[x.id]).length;add(s,row(E('b','',g),sm(n+'/'+a.length+'　'+pct(a)),btn('练习',()=>select(g))),bar(n,a.length))}
+   for(const g of [...labels.slice(1,9),'数学','升本导数']){const a=bank.filter(x=>x.group===g),n=a.filter(x=>done[x.id]).length;add(s,row(E('b','',g),sm(n+'/'+a.length+'　'+pct(a)),btn('练习',()=>select(g))),bar(n,a.length))}
    for(const n of [7,30]){let count=0;for(let i=0;i<n;i++){let d=new Date();d.setDate(d.getDate()-i);count+=days[[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')]?.ids.length||0} s.append(p('近 '+n+' 天共练习 '+count+' 题次（每日去重）'))}
    for(const d of Object.keys(days).sort().reverse().slice(0,31))s.append(sm(d+'　'+days[d].ids.length+' 题 · '+Math.floor(days[d].seconds/60)+' 分钟'));
    for(const q of bank.filter(q=>notes[q.id]))s.append(fold(q.prompt,p(notes[q.id])));
@@ -163,7 +165,7 @@ window.HeroLingo=({E,add,btn,icon,data,save,go,view,today})=>{
    });else{const [l,r]=q.body.split(q.mark);evidence=E('mark','',q.mark);article.append(add(p(l),evidence,document.createTextNode(r)))}
    card.append(article);evidence??=article
   }
-  if(q.math){
+  if(q.math&&q.rows){
    const board=add(E('article','mathintro'),h(q.topic),p(q.intro),E('b','hrtag',q.formula),p(q.basic));
    board.style.maxHeight='none';
    const steps=q.rows.map((v,k)=>{

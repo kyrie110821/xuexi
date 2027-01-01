@@ -26,7 +26,7 @@ for(const name of ['基本公式','运算法则','复合函数','常见题型'])
 assert.equal(count,17);
 const search=at('.derivative input');search.value='根号';search.oninput();assert.ok(at('.derivative section').textContent.includes('平方根'));
 t('‹ 返回数学');t('今日闯关');
-const bank=[...w.heroBank(),...w.mathStart];assert.equal(new Set(bank.map(q=>q.id)).size,bank.length);
+const bank=[...w.heroBank(),...w.mathStart,...w.zjDerivative];assert.equal(new Set(bank.map(q=>q.id)).size,bank.length);
 const db=()=>JSON.parse(w.localStorage.getItem('zhixu-v1')).hero;
 for(const q of bank){
  assert.ok(q.steps.every(Boolean)&&q.steps.length>=4);
