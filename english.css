@@ -1,0 +1,32 @@
+.coach{width:min(100%,680px);margin:auto;text-align:center;overflow-wrap:anywhere}
+.enbar{display:flex;padding:4px;width:min(100%,335px);margin:0 auto 18px;border-radius:40px}
+.enbar button,.coach .enlink,.enaudio button{background:transparent;border:none;color:var(--muted);border-radius:40px}
+.enbar button{flex:1}
+.enbar button[aria-pressed=true]{background:var(--active);box-shadow:var(--shadow);color:var(--blue)}
+.enpane{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:clamp(20px,5vw,44px);background-color:var(--surface);position:relative;isolation:isolate}
+.enpane:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(ellipse 55% 32% at 46% 25%,#829cff29,transparent)}
+.enpane p,.enpane h2{margin:0}
+.enline,.enaudio,.enopts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.enline,.coach small,.enstatus{color:var(--muted);font-size:14px}
+.enline b,.enfeedback strong,.coach .enlink,.enaudio .enplay{color:var(--blue)}
+.enaudio{justify-content:center;margin:12px 0}
+.enaudio .enplay{background:var(--active);box-shadow:var(--shadow);gap:16px;padding:12px 18px}
+.enaudio .enslow{padding:10px}
+.enwave{height:46px;display:flex;gap:2px;align-items:center}
+.enwave i{width:3px;border-radius:8px;background:linear-gradient(#80aaff,#477dfa,#946fff)}
+@media(prefers-reduced-motion:no-preference){
+html:not(.quiet) .playing i{animation:speaking .56s ease-in-out infinite alternate}
+html:not(.quiet) .enpane{animation:appear-en .25s ease-out}
+}
+@keyframes speaking{to{transform:scaleY(.25)}}
+@keyframes appear-en{from{opacity:.45;transform:translateY(5px)}}
+.coach .enphrase{font-size:clamp(27px,4vw,40px);line-height:1.22;letter-spacing:-.035em}
+.engap{color:var(--blue);letter-spacing:0}
+.enzh{font-size:18px;color:var(--muted)}
+.enopts{align-items:stretch;margin-top:8px}
+.enopts button{flex:1;min-width:0;font-size:19px;min-height:56px;box-shadow:var(--shadow);background-color:var(--active)}
+.enfeedback{line-height:1.8;text-align:left;background:var(--field);border-radius:18px;padding:15px}
+.enfeedback:empty,.enstatus:empty,.enphrase:empty{display:none}
+.enpane>.primary{min-height:52px;border-radius:30px;font-size:17px}
+.coach .enlink{margin-top:10px}
+@media(max-width:540px){.enwave i{width:2px}.enwave i:nth-child(even){display:none}.enpane{gap:12px}.enaudio{margin:4px 0}.enbar{margin-bottom:12px}.enopts button{padding-inline:6px}}

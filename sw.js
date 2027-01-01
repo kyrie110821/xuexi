@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='tanxiao-xuexi-review-v6';
-const CORE=['./index.html','./style.css','./motion.css','./motion.js','./guides.js','./reader.css','./flow.svg','./app.js','./study-data.js','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png'];
+const CACHE='tanxiao-xuexi-review-v7';
+const CORE=['./english.css','./english.js','./english-data.js','./index.html','./style.css','./motion.css','./motion.js','./guides.js','./reader.css','./flow.svg','./app.js','./study-data.js','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tanxiao-xuexi-review-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
