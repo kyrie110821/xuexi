@@ -84,9 +84,9 @@ function demoLink(parent,id){
 
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const dateLabel=()=>new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
-let page='课堂',query='',opened=new Set(),previewUrl=null,selection=null,filter='全部';
+let page=window.HeroLingo&&window.heroBank&&window.zjPack?'HeroLingo':'课堂',query='',opened=new Set(),previewUrl=null,selection=null,filter='全部';
 function go(p){
- if(!nav.some(x=>x[0]===p))return;
+ if(!['HeroLingo','视频'].includes(p)&&!nav.some(x=>x[0]===p))return;
  page=p;query='';selection=null;opened.clear();render();enterPage();
  window.scrollTo(0,0);
  $('#heading').focus({preventScroll:true});
@@ -522,7 +522,12 @@ function handbook(){
  add(view,add(E('div','book-top'),search,bar),out);fill();
 }
 
-function render(){window.disposeTutor?.();window.disposeTutor=null;window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();$('#heading').textContent=nav.find(n=>n[0]===page)[2];view.replaceChildren();if(selection)detail();else if(page==='课堂'&&window.createTutor&&window.tutorLessons)window.createTutor({E,add,btn,view,data,save,go,openLesson,icon,animateIn});else if(page==='课堂')go('首页');else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
+function render(){window.disposeHero?.();window.disposeHero=null;document.body.classList.toggle('hero-on',page==='HeroLingo');window.disposeTutor?.();window.disposeTutor=null;window.speechSynthesis?.cancel();motion?.dispose();view.dataset.page=page;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}navigation();view.replaceChildren();
+ if(page==='HeroLingo'){window.HeroLingo({E,add,btn,icon,data,save,go,view,today});return}
+ const playNow=page==='视频';if(playNow)page='课堂';
+ $('#heading').textContent=nav.find(n=>n[0]===page)[2];
+ if(window.HeroLingo){let back=btn('‹ HeroLingo',()=>go('HeroLingo'));back.style.marginBottom='14px';view.append(back)}
+ if(selection)detail();else if(page==='课堂'&&window.createTutor&&window.tutorLessons)window.createTutor({E,add,btn,view,data,save,go,openLesson,icon,animateIn,playNow});else if(page==='课堂')go('首页');else if(page==='首页'&&window.EnglishCoach&&window.englishRows)window.EnglishCoach({E,add,btn,view,data,save,go});else if(page==='动画'||page==='首页')home();else if(page==='数学'||page==='英语')list(data.notes.filter(n=>n.subject===page));else if(page==='错题')list(data.notes.filter(n=>data.wrong.includes(n.id)));else if(page==='专项')list(data.notes.filter(n=>n.id.startsWith('hist')||n.id.startsWith('v4')));else if(page==='公式')handbook();else if(page==='单词')words();else if(page==='计划')plan();else if(page==='录题')capture();else manage();}
 const themes=[
  ['liquid','流光玻璃','#dceeff'],['dark','深色玻璃','#111317'],
  ['light','纯净浅色','#f7f8fb'],['strike','战术竞技','#101820'],['hud','全息科技','#07101b']

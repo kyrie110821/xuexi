@@ -1,5 +1,5 @@
 'use strict';
-window.createTutor=({E,add,btn,view,data,save,go,openLesson,icon,animateIn})=>{
+window.createTutor=({E,add,btn,view,data,save,go,openLesson,icon,animateIn,playNow})=>{
  const list=window.tutorLessons,obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
  const db=data.tutor=obj(data.tutor),records=db.records=obj(db.records),now=()=>Date.now();
  const get=l=>obj(records[l.id]),isDue=l=>get(l).due>0&&get(l).due<=now(),master=l=>get(l).master===true;
@@ -159,10 +159,17 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson,icon,animateIn})=>{
   for(const [v,label] of [['reading','英语阅读'],['derivative','数学导数']]){const b=btn(label,()=>video(v));b.setAttribute('aria-pressed',String(v===which));tabs.append(b)}
   add(box,add(card,tabs,E('h2','',which==='derivative'?'导数 · 从斜率到乘积法则':'阅读 · A Table for One?')));
   if(which==='reading'||which==='derivative'){
-   const v=E('video','t-video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=which==='reading'?'./media/reading-01.mp4':'./media/math-01.mp4';v.setAttribute('aria-label',which==='reading'?'阅读第一题教师讲解':'导数动态板书视频');const speed=E('select');speed.setAttribute('aria-label','播放速度');for(const n of [.75,1,1.25,1.5,2]){const o=E('option','',n+'×');o.value=n;speed.append(o)}speed.value='1';speed.onchange=()=>v.playbackRate=Number(speed.value);const controls=add(E('div','t-links'),E('small','','播放速度'),speed);
+   const v=E('video','t-video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=which==='reading'?'./media/reading-01.mp4?v=16':'./media/math-01.mp4?v=16';v.setAttribute('aria-label',which==='reading'?'阅读第一题教师讲解':'导数动态板书视频');const speed=E('select');speed.setAttribute('aria-label','播放速度');for(const n of [.75,1,1.25,1.5,2]){const o=E('option','',n+'×');o.value=n;speed.append(o)}speed.value='1';speed.onchange=()=>v.playbackRate=Number(speed.value);const controls=add(E('div','t-links'),E('small','','播放速度'),speed);
+   const notice=E('small','','请打开媒体音量，或用系统播放器播放。');
+   function sound(){v.defaultMuted=false;v.muted=false;try{v.volume=1}catch{}v.play()?.catch(()=>{notice.textContent='无法播放，请点击原片链接或检查网络。'})}
+   const play=btn('有声播放',()=>!v.paused&&!v.muted?v.pause():sound(),'primary');
+   const sync=()=>play.textContent=v.paused||v.muted?'有声播放':'暂停';
+   for(const ev of ['play','pause','volumechange'])v.addEventListener(ev,sync);
+   const link=E('a','','打开原片');link.href=v.src;link.target='_blank';link.rel='noopener';
+   add(card,add(E('div','t-links'),play,link,notice));
    const jumps=E('div','chapters'),points=chapters[which];
    for(const [sec,name] of points){
-    const jump=btn('',()=>{v.onloadedmetadata=null;v.currentTime=sec;v.play()?.catch(()=>{v.focus()})});
+    const jump=btn('',()=>{v.onloadedmetadata=null;v.currentTime=sec;sound()});
     jumps.append(add(jump,E('small','',Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0')),E('span','',name)));
    }
    const media=obj(db.media);db.media=media;
@@ -178,7 +185,7 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson,icon,animateIn})=>{
    if(which==='reading')card.append(btn('打开阅读板书',()=>lesson(list.find(l=>l.id===which),'board')));
    v.onerror=()=>{card.append(E('p','','视频未能加载，请联网后重试，或打开下方板书。'))};
   }
-  if(which==='derivative')add(card,E('p','','数学视频采用动态板书字幕。互动课堂可开启设备朗读。'),btn('开始数学讲解（可朗读）',()=>lesson(list.find(l=>l.id==='derivative'),'board')),btn('打开数学函数动态图',()=>go('动画')));
+  if(which==='derivative')add(card,E('p','','数学视频含普通话旁白和动态板书。'),btn('开始数学讲解（可朗读）',()=>lesson(list.find(l=>l.id==='derivative'),'board')),btn('打开数学函数动态图',()=>go('动画')));
   card.append(btn('边学边练',()=>lesson(list.find(l=>l.id===which),'diagnose'),'primary'));
  }
  function analysis(){
@@ -231,5 +238,5 @@ window.createTutor=({E,add,btn,view,data,save,go,openLesson,icon,animateIn})=>{
  for(const [label,action,symbol] of [['学习',choose,'book'],['视频',()=>video('reading'),'play'],['分析',analysis,'chart'],['资料',imports,'folder']]){
   const b=btn(label,action);b.prepend(icon(symbol));rail.append(b);
  }
- choose();
+ if(playNow)video('reading');else choose();
 };
