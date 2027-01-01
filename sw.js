@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='tanxiao-xuexi-review-v14';
-const CORE=['./strike.css?v=14','./media/mentor.webp','./hud.css?v=12','./media/hud-lab.webp','./tutor-data.js?v=13','./tutor.js?v=13','./tutor.css?v=11','./exam-data.js?v=10','./exam.js?v=10','./scenes.js?v=10','./conversation.js?v=10','./english.css?v=10','./english.js?v=10','./english-data.js','./index.html','./style.css','./motion.css','./motion.js','./guides.js','./reader.css','./flow.svg','./app.js?v=13','./study-data.js','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png'];
+const CACHE='tanxiao-xuexi-review-v15';
+const CORE=['./liquid.css?v=15','./media/horizon.webp','./strike.css?v=14','./media/mentor.webp','./hud.css?v=12','./media/hud-lab.webp','./tutor-data.js?v=13','./tutor.js?v=15','./tutor.css?v=11','./exam-data.js?v=10','./exam.js?v=10','./scenes.js?v=10','./conversation.js?v=10','./english.css?v=10','./english.js?v=10','./english-data.js','./index.html','./style.css','./motion.css','./motion.js','./guides.js','./reader.css','./flow.svg','./app.js?v=15','./study-data.js','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'}))))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tanxiao-xuexi-review-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
